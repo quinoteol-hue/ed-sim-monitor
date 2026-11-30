@@ -402,14 +402,14 @@ const PRESETS=[
  {name:'Fast AF',rhythm:'af',pulse:true,st:false,v:pv(156,95,20,102,64,4.6,36.9)},
  {name:'SVT',rhythm:'svt',pulse:true,st:false,v:pv(188,97,18,108,70,4.8,36.7)},
  {name:'VT with pulse',rhythm:'vt',pulse:true,st:false,v:pv(172,94,22,82,50,4.4,36.7)},
- {name:'VF arrest',rhythm:'vf',pulse:false,st:false,v:pv(0,70,0,0,0,1.2,36.4)},
- {name:'Asystole',rhythm:'asystole',pulse:false,st:false,v:pv(0,70,0,0,0,0.8,36.2)},
- {name:'PEA',rhythm:'pea',pulse:false,st:false,v:pv(48,70,0,0,0,1.4,36.3)},
+ {name:'VF arrest',rhythm:'vf',pulse:false,st:false,v:pv(0,70,10,0,0,1.5,36.4)},
+ {name:'Asystole',rhythm:'asystole',pulse:false,st:false,v:pv(0,70,10,0,0,1.0,36.2)},
+ {name:'PEA',rhythm:'pea',pulse:false,st:false,v:pv(48,70,10,0,0,1.8,36.3)},
  {name:'ROSC',rhythm:'sinus',pulse:true,st:true,v:pv(108,94,12,98,60,4.6,36.3)}];
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130220000';
+const APP_V='20261130221500';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -672,7 +672,7 @@ const Ctl=(()=>{
   try{toast('Sending image…');await sref('images/'+id).set(m.data);await sref('imeta/'+id).set({name:m.name||'',kind:m.kind||'',at:Date.now()});uploaded.add(id);return true}catch(e){toast('Could not send image: '+(e?.code||e?.message||'error'));return false}}
  let dfbSig='';
  const prow=(k,l,u,val,min,max,stp)=>`<div class="prm" data-pk="${k}"><span class="pl">${l} <i>${u}</i></span><button class="pm" data-d="-1" aria-label="Decrease ${l}">−</button><output>${val}</output><button class="pm" data-d="1" aria-label="Increase ${l}">+</button><input type="range" min="${min}" max="${max}" step="${stp}" value="${val}" aria-label="${l}"></div>`;
- function renderDfb(force){if(role!=='control')return;const x=DF,s=Dfb.st(),sig=JSON.stringify([x,s,Dfb.msg(),S.rhythm,S.v.hr]);if(!force&&sig===dfbSig)return;dfbSig=sig;
+ function renderDfb(force){if(role!=='control')return;const x=DF,s=Dfb.st(),sig=JSON.stringify([x,s,Dfb.msg(),S.rhythm,S.v.hr,S.v.etco2,S.co2]);if(!force&&sig===dfbSig)return;dfbSig=sig;
   const M=[['off','Bedside'],['dmon','Defib'],['defib','Manual J'],['pacer','Pacer']];
   let h=`<h3>Monitor tablet screen</h3><div class="seg">${M.map(([k,l])=>`<button data-dm="${k}" class="${x.mode===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(x.mode==='off')h+='<p class="note">Bedside shows the normal monitor. Defib turns the tablet into the front of the defibrillator: screen, therapy knob, Sync, Charge, Shock and soft keys. Learners then work it themselves. Manual J and Pacer also turn the knob for them.</p>';
@@ -693,7 +693,9 @@ const Ctl=(()=>{
    h+=`<div class="row2"><button class="btn ${x.pace.on?'danger':'pri'}" data-a="pace">${x.pace.on?'Stop pacing':'Start pacing'}</button></div>`;
    h+='<h3>Facilitator only (not shown on the tablet)</h3>'+prow('thr','Capture threshold','mA',x.thr,0,200,5);
    h+=`<div class="toggles"><label class="tg">Pulse when captured<input type="checkbox" data-mech ${x.mech?'checked':''}></label></div><p class="note">Now: <b class="capt ${cc}">${esc(cs)}</b>. The tablet only shows spikes and complexes, so learners still have to feel for a pulse.</p>`}
+  if(x.mode!=='off'){h+='<h3>EtCO₂ on the defib</h3>'+prow('co2v','EtCO₂','kPa',S.v.etco2.toFixed(1),0,12,0.1)+`<div class="chips wrap">${[[1,'1.0 poor CPR'],[2,'2.0'],[3,'3.0 good CPR'],[4.5,'4.5 ROSC']].map(([v,l])=>`<button class="chip" data-co2="${v}">${l}</button>`).join('')}</div><p class="note">Changes over 10 seconds. Raise it when they get signs of life. ${S.co2?'':'Capnography is off, so this turns it on.'}</p>`}
   $('#cDfb').innerHTML=h}
+ function setCo2(v){v=Math.round(clamp(v,0,12)*10)/10;S.v={...S.v,etco2:v};S.ramp=10;let t='EtCO₂ '+v.toFixed(1)+' kPa';if(!S.co2){S.co2=true;t+=' (capnography on)'}publish();clearTimeout(setCo2.t);setCo2.t=setTimeout(()=>addLog(t),1200)}
  function relSet(id,at){S.released=S.released.filter(r=>r.id!==id);S.released.push({id,at})}
  function init(){
   D=fromS();
@@ -719,12 +721,12 @@ const Ctl=(()=>{
   $('#cSil').addEventListener('click',()=>{S.silenceAt=Date.now();publish();addLog('Monitor alarms silenced (2 min)');toast('Monitor alarms silenced for 2 min')});
   const dt=$('#tab-dfb');
   dt.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const ds=t.dataset,x=DF;
-   if(ds.dm)Dfb.setMode(ds.dm);else if(ds.j)Dfb.knob(+ds.j);else if(ds.after)Dfb.setAfter(ds.after);else if(ds.dem)Dfb.demand(ds.dem==='1');
+   if(ds.dm)Dfb.setMode(ds.dm);else if(ds.co2)setCo2(+ds.co2);else if(ds.j)Dfb.knob(+ds.j);else if(ds.after)Dfb.setAfter(ds.after);else if(ds.dem)Dfb.demand(ds.dem==='1');
    else if(ds.a==='charge')Dfb.charge();else if(ds.a==='shock')Dfb.shock(RH[S.rhythm]||S.rhythm);else if(ds.a==='disarm')Dfb.disarm();else if(ds.a==='reset')Dfb.resetCount();else if(ds.a==='pace')Dfb.pace(!x.pace.on);
-   else if(ds.d){const k=t.closest('.prm')?.dataset.pk,sg=+ds.d;if(k==='rate')Dfb.stepRate(sg);else if(k==='ma')Dfb.stepMa(sg);else if(k==='thr')Dfb.setThr(x.thr+5*sg);else return}
+   else if(ds.d){const k=t.closest('.prm')?.dataset.pk,sg=+ds.d;if(k==='rate')Dfb.stepRate(sg);else if(k==='ma')Dfb.stepMa(sg);else if(k==='thr')Dfb.setThr(x.thr+5*sg);else if(k==='co2v')setCo2(S.v.etco2+0.1*sg);else return}
    else return;renderDfb(true)});
   dt.addEventListener('input',e=>{if(e.target.type!=='range')return;const o=e.target.closest('.prm')?.querySelector('output');if(o)o.textContent=e.target.value});
-  dt.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-sync]'))Dfb.sync();else if(t.matches('[data-mech]'))Dfb.mech(t.checked);else if(t.type==='range'){const k=t.closest('.prm').dataset.pk,v=+t.value;if(k==='rate')Dfb.setRate(v);else if(k==='ma')Dfb.setMa(v);else if(k==='thr')Dfb.setThr(v)}else return;renderDfb(true)});
+  dt.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-sync]'))Dfb.sync();else if(t.matches('[data-mech]'))Dfb.mech(t.checked);else if(t.type==='range'){const k=t.closest('.prm').dataset.pk,v=+t.value;if(k==='rate')Dfb.setRate(v);else if(k==='ma')Dfb.setMa(v);else if(k==='thr')Dfb.setThr(v);else if(k==='co2v')setCo2(v)}else return;renderDfb(true)});
   setInterval(()=>{if(role==='control'&&tab==='dfb')renderDfb()},400);
   $('#cSend').addEventListener('click',send);
   $('#cLive').addEventListener('change',e=>{if(e.target.checked)send()});

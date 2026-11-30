@@ -270,7 +270,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261130220000';
+const APP_V='20261130221500';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -307,7 +307,7 @@ let RAW=null;               // last raw session state (for results)
 const DFX=window.EDSIM_DFB;
 let DF=DFX.DFB(),shockP=0,lastShock=-1,lastChg=-1;
 const Dfb=DFX.makeDfb({df:()=>DF,save:()=>{if(fdb&&code)sref('dfb').set(JSON.parse(JSON.stringify(DF))).catch(()=>{});dfbRender()},log:t=>mevent('dfb',{txt:t}),rhythm:()=>T.rhythm,hr:()=>cur('hr')});
-const DFON=()=>DF.mode!=='off',DFcap=()=>Dfb.captured(),DFsp=()=>Dfb.spiking();
+const DFON=()=>DF.mode!=='off',CO2ON=()=>T.co2||DFON(),DFcap=()=>Dfb.captured(),DFsp=()=>Dfb.spiking();
 let smedia=[],imgCache={},imgLoading=new Set(),PEERS=[],mediaLoaded=false,fdb=null,linked=false,ended=false;
 
 /* =================================================================
@@ -414,10 +414,10 @@ function respV(t,ch,dt){const rr=cur('rr');if(rr<1)return (Math.random()-0.5)*0.
 const co2Max=()=>cur('etco2')>6.4?(cur('etco2')>8?12:10):8;
 const CH=[
  {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:(t,c,dt)=>ecgV(t,dt)*ecgSize,range:()=>[-1.05,1.35],on:()=>true,inop:()=>(T.leads||DFON())?'':'LEADS OFF'},
- {id:'pleth',label:'Pleth',color:'#3ee6f0',secs:5,fn:plethV,range:()=>[-0.08,1.25],on:()=>true,inop:()=>T.probe?(pulseOK()?'':'NO PULSE'):'NO SENSOR'},
+ {id:'pleth',label:'Pleth',color:'#3ee6f0',secs:5,fn:plethV,range:()=>[-0.08,1.25],on:()=>!(DFON()&&!pulseOK()),inop:()=>T.probe?(pulseOK()?'':'NO PULSE'):'NO SENSOR'},
  {id:'abp',label:'ABP',det:'mmHg',lines:()=>{const m=cur('sys')>150?200:160;return [m,m===200?100:80,0]},color:'#ff4a4a',secs:5,fn:abpV,range:()=>{const m=cur('sys')>150?200:160;return [0,m]},on:()=>T.abp,inop:()=>''},
- {id:'co2',label:'CO₂',det:'kPa',lines:()=>[co2Max(),co2Max()/2,0],color:'#ffe14a',secs:12,fn:co2V,range:()=>[-0.25,co2Max()],on:()=>T.co2,inop:()=>''},
- {id:'resp',label:'Resp',det:'Imp',color:'#ffe14a',secs:12,fn:respV,range:()=>[-1.4,1.4],on:()=>!T.co2,inop:()=>''}
+ {id:'co2',label:'CO₂',det:'kPa',lines:()=>[co2Max(),co2Max()/2,0],color:'#ffe14a',secs:12,fn:co2V,range:()=>[-0.25,co2Max()],on:()=>CO2ON(),inop:()=>''},
+ {id:'resp',label:'Resp',det:'Imp',color:'#ffe14a',secs:12,fn:respV,range:()=>[-1.4,1.4],on:()=>!CO2ON(),inop:()=>''}
 ];
 
 function slot(row,i,sel){const c=$('#r-'+row).children[i+1],el=$(sel);if(el&&c&&el.parentNode!==c)c.append(el);}
@@ -483,11 +483,11 @@ const curLay=()=>layLocal==='big'?'big':'std';
 function layout(){
   const ly=curLay(),m=$('#monitor');m.classList.toggle('big',ly==='big');m.classList.toggle('classic',ly==='classic');$('#mBigL').textContent=ly==='big'?'Waveforms':'Big Numerics';
   for(const c of CH){c.row.hidden=!c.on();}
-  $('#bRR').hidden=T.co2;
+  $('#bRR').hidden=CO2ON();
   $('#r-nbp').hidden=false;
   $('#bABP').hidden=!T.abp;
-  $('#bCO2').hidden=!T.co2;
-  $('#rrL').textContent=T.co2?'awRR':'RR';
+  $('#bCO2').hidden=!CO2ON();
+  $('#rrL').textContent=CO2ON()?'awRR':'RR';
   $('#mBed').textContent=T.bed||'Bed';$('#mPt').textContent=T.pt||'';
   for(const c of CH)c.lk='';scaleLines();
   resRender();
@@ -546,7 +546,7 @@ function finishNbp(silent){
   nbp.hist.unshift(hm(nbp.at)+'  '+nbp.sys+'/'+nbp.dia+' ('+nbp.map+')');trendRow(nbp.sys+'/'+nbp.dia+' ('+nbp.map+')');nbp.hist=nbp.hist.slice(0,5);
   const h=$('#nbpHist');h.textContent='';const b=document.createElement('b');b.textContent='NBP history';h.append(b);for(const x of nbp.hist){const sp=document.createElement('span');sp.textContent=x;h.append(sp);}
 }
-function trendRow(nb){if(!T.ts)return;const pk=pulseOK();TR.unshift({t:Date.now(),hr:T.rhythm==='vf'?'---':T.rhythm==='asys'?'0':String(Math.round(measHR())),sp:T.probe&&pk?String(Math.round(cur('spo2'))):'-?-',nbp:nb||'',rr:String(Math.round(cur('rr'))),co:T.co2?cur('etco2').toFixed(1):''});TR=TR.slice(0,120);if(code)LS.set('trend.'+code,TR);if(!$('#mTrendP').hidden)renderTrend()}
+function trendRow(nb){if(!T.ts)return;const pk=pulseOK();TR.unshift({t:Date.now(),hr:T.rhythm==='vf'?'---':T.rhythm==='asys'?'0':String(Math.round(measHR())),sp:T.probe&&pk?String(Math.round(cur('spo2'))):'-?-',nbp:nb||'',rr:String(Math.round(cur('rr'))),co:CO2ON()?cur('etco2').toFixed(1):''});TR=TR.slice(0,120);if(code)LS.set('trend.'+code,TR);if(!$('#mTrendP').hidden)renderTrend()}
 function renderTrend(){$('#mTrendB').innerHTML=TR.length?TR.map(r=>`<tr><td>${hm(r.t)}</td><td class="h">${esc(r.hr)}</td><td class="s">${esc(r.sp)}</td><td class="n">${esc(r.nbp)}</td><td class="r">${esc(r.rr)}</td><td class="r">${esc(r.co)}</td></tr>`).join(''):'<tr><td colspan="6">No data yet. A row is added every minute and at each NBP.</td></tr>'}
 function measHR(){
   const tn=now(),past=beats.filter(b=>b.t<=tn&&b.k!=='x');
@@ -566,13 +566,13 @@ function alarms(){
     if(r==='af') a.push(['y','** IRREGULAR HR','hr']);
   }
   if(!T.probe) a.push(['i','SpO₂ NO SENSOR','sp']);
-  else if(!pk) a.push(['i','SpO₂ NO PULSE','sp']);
+  else if(!pk){if(!DFON())a.push(['i','SpO₂ NO PULSE','sp']);}
   else{const s=cur('spo2');if(s<85)a.push(['r',`*** DESAT ${Math.round(s)} < 85`,'sp']);else if(s<90)a.push(['y',`** SpO₂ LOW ${Math.round(s)} < 90`,'sp']);}
   const rr=cur('rr');
-  if(rr<1) a.push([T.co2?'r':'y',T.co2?'*** APNEA':'** RR LOW','rr']);
+  if(rr<1) a.push([CO2ON()?'r':'y',CO2ON()?'*** APNEA':'** RR LOW','rr']);
   else if(rr<8) a.push(['y',`** RR LOW ${Math.round(rr)} < 8`,'rr']);
   else if(rr>30) a.push(['y',`** RR HIGH ${Math.round(rr)} > 30`,'rr']);
-  if(T.co2&&rr>=1){const e=cur('etco2');if(e>6.5)a.push(['y',`** EtCO₂ HIGH ${e.toFixed(1)} > 6.5`,'co2']);else if(e<3.5)a.push(['y',`** EtCO₂ LOW ${e.toFixed(1)} < 3.5`,'co2']);}
+  if(CO2ON()&&rr>=1){const e=cur('etco2');if(e>6.5)a.push(['y',`** EtCO₂ HIGH ${e.toFixed(1)} > 6.5`,'co2']);else if(e<3.5)a.push(['y',`** EtCO₂ LOW ${e.toFixed(1)} < 3.5`,'co2']);}
   if(T.abp&&pk){const s=cur('sys');if(s<90)a.push(['y',`** ABPs LOW ${Math.round(s)} < 90`,'abp']);else if(s>180)a.push(['y',`** ABPs HIGH ${Math.round(s)} > 180`,'abp']);}
   if(nbp.st==='ok'){if(nbp.sys<90)a.push(['y',`** NBPs LOW ${nbp.sys} < 90`,'nbp']);else if(nbp.sys>180)a.push(['y',`** NBPs HIGH ${nbp.sys} > 180`,'nbp']);}
   const o={r:0,y:1,i:2};return a.sort((x,y)=>o[x[0]]-o[y[0]]);
@@ -626,7 +626,7 @@ function tick(){
   $('#mDot').classList.toggle('ok',linked&&T.ts>0);
   $('#mSndL').textContent=localMute?'Sound off':'Sound on';$('#mSnd').classList.toggle('on',localMute);
   if(T.ts&&Date.now()-lastTr>=60000){lastTr=Date.now();trendRow('')}
-  resRender();dfbRender();
+  resRender();dfbRender();if(DFON()&&(DFON()+'|'+pulseOK())!==lastLaySig){lastLaySig=DFON()+'|'+pulseOK();layout()}
   if(soundOK()&&DF.mode==='defib'&&Dfb.st()==='charged')tone(1050,0.3,0,0.18,'sine');
 }
 function ac(){
@@ -721,7 +721,9 @@ function keysHtml(x,s){
  const def=x.mode==='defib';
  return `<button type="button" data-k="jdn" ${def?'':'disabled'}>Energy −</button><button type="button" data-k="jup" ${def?'':'disabled'}>Energy +</button><button type="button" data-k="disarm" ${def&&s!=='idle'?'':'disabled'}>Disarm</button><button type="button" data-k="nibp">Start NBP</button><button type="button" data-k="sil">Pause alarms</button><button type="button" data-k="mark">Mark event</button>`}
 function sweep(d){if(!soundOK())return;const c=AC,t=c.currentTime,o=c.createOscillator(),gn=c.createGain();o.type='sine';o.frequency.setValueAtTime(300,t);o.frequency.linearRampToValueAtTime(1100,t+d);gn.gain.setValueAtTime(0.12,t);gn.gain.setValueAtTime(0.12,t+d-0.02);gn.gain.linearRampToValueAtTime(0,t+d);o.connect(gn);gn.connect(MGo());o.start(t);o.stop(t+d+0.05)}
+let lastLaySig='';
 function onDf(){
+ const ls=DFON()+'|'+pulseOK()+'|'+T.co2;if(ls!==lastLaySig){lastLaySig=ls;layout()}
  if(DF.shockAt!==lastShock){const was=lastShock;lastShock=DF.shockAt;if(was>=0&&DF.shockAt&&Date.now()-DF.shockAt<5000){shockP=now()-(Date.now()-DF.shockAt)/1000;if(soundOK()){tone(110,0.3,0,0.4,'sine');tone(70,0.45,0.05,0.35,'sine')}}}
  if(DF.chgAt!==lastChg){const was=lastChg;lastChg=DF.chgAt;if(was>=0&&DF.chgAt&&Date.now()-DF.chgAt<2000)sweep(Dfb.dur(DF.j)/1000)}
  dfbRender()}
