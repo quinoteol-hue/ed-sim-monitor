@@ -39,6 +39,11 @@ button{cursor:pointer}
 .role strong{font:700 24px/1.1 "Barlow Condensed",sans-serif}
 .role span{color:var(--mut);font-size:15px}
 .role em{font-style:normal;color:var(--acc);font-weight:600;margin-top:auto}
+.inst{display:flex;align-items:center;gap:14px;background:var(--accbg);border-radius:14px;padding:14px 16px;margin:0 0 18px}.inst div{flex:1}.inst b{display:block}.inst span{color:var(--mut);font-size:15px}
+.sbox.live{margin-bottom:16px}.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.lrow:first-child{border-top:0}
+.lrow b{font:700 24px/1.1 "Barlow Condensed",sans-serif}.lrow small{display:block;color:var(--mut);font-size:13px}.lrow .lb{display:flex;gap:6px;flex-wrap:wrap}.lrow .btn{min-height:44px;padding:8px 12px}.lrow.mine b::after{content:" · last used here";font:400 13px Barlow,sans-serif;color:var(--acc)}
+@media(max-width:600px){.lrow{grid-template-columns:minmax(0,1fr)}}
+.hbtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;border-radius:6px;background:#2a3442;border:1px solid #3e4b5c;color:#fff;text-decoration:none;flex:none}.hbtn svg{width:18px;height:18px}
 .sess{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 28px}
 .sbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
 .sbox h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
@@ -240,8 +245,10 @@ button{cursor:pointer}
   <h1>ED Sim Monitor</h1>
   <p class="lede">Three screens, one scenario. Your phone runs the obs and releases results. A tablet is the bedside monitor, and a computer or TV is the results screen. Several groups can run their own sessions at the same time.</p>
   <p class="cfgwarn" id="hCfg" hidden>Not set up yet: the Firebase settings are missing, so devices can't link.</p>
+  <div class="inst" id="hInst" hidden><div><b>Install the app</b><span id="hInstTxt">Put ED Sim Monitor on this device's home screen so it opens like an app.</span></div><button class="btn pri" id="hInstBtn" type="button">Install</button></div>
+  <div class="sbox live" id="hLive" hidden><h2>Sessions running now</h2><p>Tap what this device should be. No code or QR needed.</p><div id="hList"></div></div>
   <div class="sess">
-    <div class="sbox"><h2>Run a scenario</h2><p>Start on the phone you'll control from. The session is named after the patient, and you get QR codes for the other screens.</p><input id="hNewName" class="hname" maxlength="16" placeholder="Patient name (optional)" autocomplete="off" aria-label="Patient name for the new session"><button class="btn pri big" id="hStart" type="button">Start a new session</button><p class="note" id="hMine" hidden></p></div>
+    <div class="sbox"><h2>Run a scenario</h2><p>Start on the phone you'll control from. The session is named after the patient. Other devices then see it in "Sessions running now".</p><input id="hNewName" class="hname" maxlength="16" placeholder="Patient name (optional)" autocomplete="off" aria-label="Patient name for the new session"><button class="btn pri big" id="hStart" type="button">Start a new session</button><p class="note" id="hMine" hidden></p></div>
     <div class="sbox"><h2>Join a session</h2><p>Type the patient's name shown on the controller, then choose what this device is.</p><form id="hJoin" autocomplete="off"><input id="hCode" maxlength="20" placeholder="Patient name" autocapitalize="characters" spellcheck="false" aria-label="Session code"><div class="jbtns"><button class="btn" data-join="monitor">Monitor</button><button class="btn" data-join="results">Results</button><button class="btn" data-join="control">Controller</button></div></form></div>
   </div>
   <div class="roles">
@@ -311,7 +318,7 @@ button{cursor:pointer}
 
 <!-- MONITOR -->
 <section id="v-monitor" class="view mon" hidden>
-  <div class="mtop"><span id="mBed">Resus 1</span><span class="mpt" id="mPt">SIM PATIENT</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><span id="mClock">--:--</span></div>
+  <div class="mtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><span id="mBed">Resus 1</span><span class="mpt" id="mPt">SIM PATIENT</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><span id="mClock">--:--</span></div>
   <div class="mbody">
     <div class="waves" id="mWaves"><canvas id="mCv"></canvas><div class="wl" style="top:0;color:var(--hr)">II <span style="font-weight:400;opacity:.8">x1</span></div><div class="wl" style="top:33.3%;color:var(--sp)">Pleth</div><div class="wl" style="top:66.6%;color:var(--co)">CO₂</div><div class="coax" style="top:71.27%"><span id="mCoTop">8.0</span></div><div class="coax" style="top:95.23%"><span>0</span></div><div class="mres" id="mRes" hidden><div class="mrcap"><span id="mResCap"></span><button id="mResClose" class="msil">Back to waveforms ✕</button></div><div class="mrview"><img id="mResImg" alt=""></div><div class="mrthumbs" id="mResThumbs"></div></div></div>
     <div class="nums">
@@ -330,7 +337,7 @@ button{cursor:pointer}
 
 <!-- RESULTS -->
 <section id="v-results" class="view res" hidden>
-  <header class="rtop"><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><span class="dot wait" id="rDot"></span></header>
+  <header class="rtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><span class="dot wait" id="rDot"></span></header>
   <div class="rbody">
     <aside class="rlist" id="rList"></aside>
     <main class="viewer" id="rView">
@@ -359,8 +366,7 @@ const P=[
  {k:'rr',l:'RR',u:'/min',min:0,max:60,st:1},
  {k:'sys',l:'Systolic',u:'mmHg',min:0,max:260,st:2},
  {k:'dia',l:'Diastolic',u:'mmHg',min:0,max:160,st:2},
- {k:'etco2',l:'EtCO₂',u:'kPa',min:0,max:12,st:0.1},
- {k:'temp',l:'Temp',u:'°C · say it, not on monitor',min:30,max:43,st:0.1}];
+ {k:'etco2',l:'EtCO₂',u:'kPa',min:0,max:12,st:0.1}];
 const fmt=(p,v)=>p.st<1?Number(v).toFixed(1):String(Math.round(v));
 const pv=(hr,spo2,rr,sys,dia,etco2,temp)=>({hr,spo2,rr,sys,dia,etco2,temp});
 const PRESETS=[
@@ -381,7 +387,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',patient:'SIM PATIENT',pinfo:''});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130192725';
+const APP_V='20261130193555';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -682,7 +688,7 @@ const Ctl=(()=>{
    newArm=0;b.textContent='Reset scenario';const n=PRESETS[0];S.v={...n.v};S.rhythm=n.rhythm;S.pulse=true;S.st=false;S.ramp=0;S.released=[];S.showing=null;S.blank=false;S.nibp={sys:n.v.sys,dia:n.v.dia,at:Date.now()};
    LOG=[];dirty=false;D=fromS();publish();if(fdb){sref('images').remove().catch(()=>{});sref('imeta').remove().catch(()=>{});sref('mevents').remove().catch(()=>{});uploaded.clear()}addLog('Scenario reset');renderVit();renderLog();toast('Scenario reset')});
   let endArm=0;$('#cEnd').addEventListener('click',async e=>{const b=e.currentTarget;if(Date.now()-endArm>3000){endArm=Date.now();b.textContent='Tap again to end';setTimeout(()=>b.textContent='End session',3000);return}
-   try{if(fdb)await sref('').remove()}catch(err){}LS.set('mine',null);LS.set('log.'+code,null);location.href=location.pathname});
+   try{if(fdb){await sref('').remove();await fdb.ref('lobby/'+code).remove()}}catch(err){}LS.set('mine',null);LS.set('log.'+code,null);location.href=location.pathname});
   setInterval(()=>{if(role==='control'&&tab==='res'&&S.released.some(r=>r.at>Date.now()-1500))renderRes()},1000)}
  return{init,render(){D=dirty?D:fromS();$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
 })();
@@ -715,6 +721,20 @@ $('#hJoin').addEventListener('click',async e=>{const b=e.target.closest('[data-j
  try{await fbReady();if(!(await exists(c))){toast('No session called "'+$('#hCode').value.trim()+'" right now');return}}catch(err){toast('Could not check: '+(err.message||'error'));return}
  location.href=location.pathname+'?s='+c+'#'+b.dataset.join});
 $('#hJoin').addEventListener('submit',e=>e.preventDefault());
+if(code&&role!=='control')LS.set('last',{c:code});
+function renderLobby(o){const now=Date.now(),last=LS.get('last',null)?.c,mine=LS.get('mine',null)?.c;
+ const rows=Object.entries(o||{}).filter(([c,v])=>CODE_RE.test(c)&&v&&typeof v.name==='string'&&now-(Number(v.at)||0)<6*3600e3).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
+ $('#hLive').hidden=!rows.length;
+ $('#hList').innerHTML=rows.map(([c,v])=>`<div class="lrow${c===last||c===mine?' mine':''}"><div><b>${esc(v.name)}</b><small>Started ${hm(Number(v.at)||now)}</small></div><div class="lb"><a class="btn" href="?s=${c}#monitor">Monitor</a><a class="btn" href="?s=${c}#results">Results</a><a class="btn" href="?s=${c}#control">Controller</a></div></div>`).join('')}
+if(hasCfg&&!code)fbReady().then(d=>d.ref('lobby').on('value',s=>renderLobby(s.val()),()=>{})).catch(()=>{});
+/* install as an app */
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let ev=null;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!standalone&&ios){$('#hInst').hidden=false;$('#hInstTxt').textContent='On iPhone or iPad: tap Share, then "Add to Home Screen".';$('#hInstBtn').hidden=true}
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!standalone)$('#hInst').hidden=false});
+ $('#hInstBtn').addEventListener('click',async()=>{if(!ev){toast('Use your browser menu: "Install app" or "Add to Home screen"');return}ev.prompt();try{await ev.userChoice}catch(e){}ev=null;$('#hInst').hidden=true});
+ addEventListener('appinstalled',()=>{$('#hInst').hidden=true;toast('Installed')})}
 
 /* ---------- LOCAL IMAGE LIBRARY (controller phone) ---------- */
 const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('edsim',1);r.onupgradeneeded=()=>r.result.createObjectStore('media',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
@@ -727,7 +747,9 @@ function compress(file){return new Promise((res,rej)=>{const url=URL.createObjec
 IDB.all().then(a=>{lib=(a||[]).filter(m=>m&&typeof m.data==='string').sort((x,y)=>(y.at||0)-(x.at||0));Ctl.onMedia()}).catch(()=>{});
 
 /* ---------- FIREBASE LINK ---------- */
-function announce(){if(!fdb||!code)return;const r=sref('peers/'+deviceId);r.onDisconnect().remove();r.set({role:role||'home',at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
+function lobbyBeat(){if(fdb&&code&&role==='control'&&S.patient&&slug(S.patient)===code)fdb.ref('lobby/'+code).set({name:S.patient,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
+setInterval(lobbyBeat,10*60*1000);
+function announce(){if(!fdb||!code)return;lobbyBeat();const r=sref('peers/'+deviceId);r.onDisconnect().remove();r.set({role:role||'home',at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
 (async()=>{
  if(!code){setLink('nocode');return}
  if(!hasCfg){setLink('nocfg');return}
@@ -735,7 +757,7 @@ function announce(){if(!fdb||!code)return;const r=sref('peers/'+deviceId);r.onDi
  const slow=setTimeout(()=>{if(link!=='ok')setLink('slow')},10000);
  fdb.ref('.info/connected').on('value',s=>{if(s.val()){clearTimeout(slow);setLink('ok');announce()}else if(link==='ok')setLink('wait')});
  let had=false;
- sref('state').on('value',s=>{const v=s.val();if(v){had=true;applyState(v)}else if(had){setLink('ended')}else if(role==='control'){const nn=LS.get('newname',null);S.patient=nn&&slug(nn)===code?nn:(code.charAt(0)+code.slice(1).toLowerCase());LS.set('newname',null);publish();addLog('Session started · patient '+S.patient)}},e=>{setLink('off');toast('No access to this session')});
+ sref('state').on('value',s=>{const v=s.val();if(v){had=true;applyState(v)}else if(had){setLink('ended')}else if(role==='control'){const nn=LS.get('newname',null);S.patient=nn&&slug(nn)===code?nn:(code.charAt(0)+code.slice(1).toLowerCase());LS.set('newname',null);publish();lobbyBeat();addLog('Session started · patient '+S.patient)}},e=>{setLink('off');toast('No access to this session')});
  sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||''),kind:String(m.kind||''),at:Number(m.at)||0}));uploaded=new Set(smedia.map(m=>m.id));mediaLoaded=true;changed();Ctl.onMedia();Mon.res()});
  if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):null;if(txt)addLog(txt)})}
  sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({sameTab:id===deviceId,presence:{role:String(p.role||'')}}));Ctl.peers(PEERS);Mon.res()});

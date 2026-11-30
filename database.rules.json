@@ -2,6 +2,13 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "lobby": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null",
+        ".validate": "$code.matches(/^[A-Z0-9]{3,16}$/) && newData.child('name').isString() && newData.child('name').val().length <= 20"
+      }
+    },
     "sessions": {
       "$code": {
         ".read": "auth != null",
