@@ -6,7 +6,7 @@
       "$code": {
         ".read": "auth != null",
         ".write": "auth != null",
-        ".validate": "$code.matches(/^[A-Z0-9]{6}$/)",
+        ".validate": "$code.matches(/^[A-Z0-9]{3,16}$/)",
         "images": { "$id": { ".validate": "newData.isString() && newData.val().length < 1500000" } }
       }
     }
