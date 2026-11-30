@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js?v=2"></script>
+<script src="defib.js?v=1"></script>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-database-compat.js"></script>
@@ -121,6 +122,42 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mstart button{background:#3cff6e;color:#000;border:0;border-radius:999px;padding:16px 34px;font:700 24px 'Barlow Semi Condensed',sans-serif}
 .mstart p{color:#bbb;max-width:44ch;margin:0;font-size:18px}
 .mstart a{color:#9fd8ff;font-size:16px}
+
+/* ---------- defib front (HeartStart-style): screen left, therapy knob + Sync/Charge/Shock right, soft keys under the screen ---------- */
+#monitor.dfm{background:#2b2e33;column-gap:12px;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));grid-template-columns:minmax(0,1fr) clamp(190px,22vw,270px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top side" "main side" "keys side"}
+#monitor.dfm .mtop{grid-area:top;border-radius:10px 10px 0 0}
+#monitor.dfm .mmain{grid-area:main;background:#0b0d10;border-radius:0 0 10px 10px;overflow:hidden}
+#monitor.dfm .mbot{display:none}
+.dfb{grid-area:side;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.dknobw{background:#232529;border-radius:14px;padding:4px}
+.dknobw svg{width:100%;height:auto;display:block;max-height:36vh}
+.dknobw .kp{cursor:pointer}
+.dknobw text{font:700 13px 'Barlow Semi Condensed',sans-serif;fill:#d9dde2}
+.dknobw text.km{font-size:11px;fill:#9fb3c8}
+.dknobw text.ku{font-size:10px;fill:#7d8792;letter-spacing:.08em}
+.dknobw .kp.on text{fill:#ffb020}.dknobw .kp.on line{stroke:#ffb020}
+.dbtn{width:100%;min-height:clamp(56px,10vh,86px);border-radius:12px;border:2px solid #4a4f56;background:#3a3e44;color:#fff;font:700 clamp(17px,2vw,22px) 'Barlow Semi Condensed',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px}
+.dbtn i{font-style:normal;font-size:13px;border:1.5px solid currentColor;border-radius:50%;width:22px;height:22px;line-height:19px;text-align:center}
+.dbtn:disabled{opacity:.35}
+.dsync.on{background:#0d3346;border-color:#3fd7ff;color:#3fd7ff}
+.dchg{background:#4d3f00;border-color:#ffd23f;color:#ffe680}
+.dshk{background:#4a2200;border-color:#ff7a00;color:#ffb26b}
+.dshk.ready{background:#ff6a00;color:#000;animation:shk .6s steps(2) infinite}
+@keyframes shk{50%{background:#ffb066}}
+.dkeys{grid-area:keys;display:flex;gap:6px;flex-wrap:wrap;padding-top:10px}
+.dkeys button{flex:1 1 84px;min-height:52px;border-radius:8px;border:1px solid #4a4f56;background:#3a3e44;color:#fff;font:600 15px/1.1 'Barlow Semi Condensed',sans-serif;padding:4px 6px}
+.dkeys button:disabled{opacity:.35}
+.dkeys button.on{background:#3d2a5c;border-color:#b48cff}
+.dkeys .kv{flex:0 0 auto;min-width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 24px/1 'Barlow Semi Condensed',sans-serif;background:#000;border-radius:8px;padding:4px 8px}
+.dkeys .kv small{font:600 11px 'Barlow Semi Condensed',sans-serif;color:#8fa4b8;margin-bottom:2px}
+.dosd{position:absolute;top:6px;right:calc(31% + 12px);z-index:5;text-align:right;pointer-events:none;max-width:55%}
+#monitor.big .dosd{right:12px}
+.dosd b{display:block;color:#ffb020;font-size:clamp(14px,1.6vw,19px);letter-spacing:.06em}
+.dosd strong{display:block;color:#fff;font-size:clamp(28px,4.4vw,54px);line-height:1}
+.dosd strong:empty{display:none}
+.dosd span{display:inline-block;margin-top:2px;color:#e6eef3;font-size:clamp(13px,1.5vw,17px);background:rgba(0,0,0,.7);padding:1px 6px;border-radius:4px}
+.dosd.charging strong{color:#ffd23f}.dosd.charged strong{color:#ff8a00}
+@media(orientation:portrait) and (max-width:900px){#monitor.dfm{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main" "keys" "side"}#monitor.dfm .dfb{flex-direction:row;flex-wrap:wrap}.dknobw{flex:1 1 160px}#monitor.dfm .dfb .dbtn{flex:1 1 120px;width:auto}}
 /* classic layout */
 #monitor.classic{background:#000}
 #monitor.classic .wrow{border-bottom:0;grid-template-columns:minmax(0,1fr) 30%;flex-grow:1}
@@ -177,6 +214,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
   <div class="mmain" id="mMain">
     <div class="waves" id="mWaves"></div>
+    <div class="dosd" id="dOsd" hidden><b id="dMode"></b><strong id="dBig"></strong><span id="dMsg"></span></div>
     <div class="nums">
       <div class="nb" id="bHR"><div class="nl c-hr"><span>HR</span><small>bpm</small></div><div class="lim c-hr">120<br>50</div><div class="nvw"><div class="nv c-hr" id="nHR">--</div></div></div>
       <div class="nb" id="bSP"><div class="nl c-sp"><span>SpO₂</span><small>%</small></div><div class="lim c-sp">100<br>90</div><div class="nvw"><div class="nv c-sp" id="nSP">--</div><div class="sub c-sp">Pulse <span id="nPR">--</span></div></div></div>
@@ -192,6 +230,13 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div class="mthumbs" id="mThumbs"></div>
     </div>
   </div>
+  <aside class="dfb" id="mDfb" hidden>
+    <div class="dknobw" id="dKnob"></div>
+    <button class="dbtn dsync" id="dSync" type="button">Sync</button>
+    <button class="dbtn dchg" id="dChg" type="button"><i>2</i>Charge</button>
+    <button class="dbtn dshk" id="dShk" type="button"><i>3</i>Shock</button>
+  </aside>
+  <div class="dkeys" id="dKeys" hidden></div>
   <div class="mbot">
     <button class="key yel" id="mSil" type="button"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 10-4.5M18 11v5l1.5 2H6"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg><span id="mSilL">Silence</span></button>
     <button class="key yel" id="mOff" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span id="mOffL">Alarms Off</span></button>
@@ -225,7 +270,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261130210242';
+const APP_V='20261130220000';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -238,7 +283,7 @@ if(code)LS.set('last',{c:code});
 /* auto-update and install support */
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
-  await Promise.all(['monitor.html','config.js?v=2'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
+  await Promise.all(['monitor.html','config.js?v=2','defib.js?v=1'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
  chk();setInterval(chk,120000)})();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
@@ -258,6 +303,11 @@ function adapt(s){
   return r;
 }
 let RAW=null;               // last raw session state (for results)
+/* ---------- defibrillator (state shared with the controller at sessions/<code>/dfb) ---------- */
+const DFX=window.EDSIM_DFB;
+let DF=DFX.DFB(),shockP=0,lastShock=-1,lastChg=-1;
+const Dfb=DFX.makeDfb({df:()=>DF,save:()=>{if(fdb&&code)sref('dfb').set(JSON.parse(JSON.stringify(DF))).catch(()=>{});dfbRender()},log:t=>mevent('dfb',{txt:t}),rhythm:()=>T.rhythm,hr:()=>cur('hr')});
+const DFON=()=>DF.mode!=='off',DFcap=()=>Dfb.captured(),DFsp=()=>Dfb.spiking();
 let smedia=[],imgCache={},imgLoading=new Set(),PEERS=[],mediaLoaded=false,fdb=null,linked=false,ended=false;
 
 /* =================================================================
@@ -268,7 +318,7 @@ let offUntil=0,TR=LS.get('trend.'+code,[])||[],lastTr=0;
 let nbp={st:'none',sys:0,dia:0,map:0,at:0,start:0,hist:[]},nbpAuto=LS.get('nbpauto',0),cuffSnd=null;
 const now=()=>performance.now()/1000;
 function cur(k){const a=anim[k];if(!a)return T[k];const p=a.d<=0?1:Math.min(1,(performance.now()-a.t0)/a.d);if(p>=1){delete anim[k];return T[k];}return a.f+(a.to-a.f)*p;}
-const pulseOK=()=>T.pulse&&!['vf','asys','pea'].includes(T.rhythm);
+const pulseOK=()=>DFcap()?DF.mech:(T.pulse&&!['vf','asys','pea'].includes(T.rhythm));
 const g=(u,c,a,w)=>{const d=(u-c)/w;return a*Math.exp(-0.5*d*d)};
 const sg=x=>1/(1+Math.exp(-x));
 const TAU=Math.PI*2;
@@ -277,7 +327,7 @@ function genBeats(upTo){
   if(!beats.length) beats.push({t:now(),base:0.8,k:'n',p:true,pv:1});
   let L=beats[beats.length-1];
   while(L.t<upTo){
-    const r=T.rhythm,hr=Math.max(10,cur('hr')),base=60/hr;
+    const cp=DFcap(),r=cp?'paced':T.rhythm,hr=cp?DF.pace.rate:Math.max(10,cur('hr')),base=60/hr;
     const b={k:'n',p:true,pv:1,base};
     let rr=base;
     if(r==='vf'||r==='asys'){b.k='x';rr=1;}
@@ -303,10 +353,10 @@ const LG={I:{p:.6,q:.5,r:.7,s:.6,t:.6,st:-.5,w:.6},II:{p:1,q:1,r:1,s:1,t:1,st:1,
  V4:{p:.5,q:.5,r:1.3,s:1.8,t:1.1,st:0,w:.8},V5:{p:.5,q:.8,r:1.2,s:1,t:.9,st:.2,w:1},V6:{p:.5,q:.8,r:1,s:.6,t:.7,st:.3,w:1}};
 let ecgSize=[0.5,1,2].includes(LS.get('ecgsize',1))?LS.get('ecgsize',1):1;
 let lead=LEADS.includes(LS.get('lead','II'))?LS.get('lead','II'):'II';
-function ecgV(t){
-  const G=LG[lead]||LG.II;
-  if(!T.leads) return 0;
-  const r=T.rhythm;
+function ecgV(t,dt){
+  const G=DFON()?LG.II:(LG[lead]||LG.II);
+  if(!T.leads&&!DFON()) return 0;
+  const r=DFcap()?'paced':T.rhythm;
   let v=0.015*Math.sin(TAU*0.23*t)+(Math.random()-0.5)*0.012;
   if(r==='vf'){
     v+=(0.6+0.4*Math.abs(G.w))*0.4*(Math.sin(TAU*4.7*t)+0.6*Math.sin(TAU*6.3*t+Math.sin(t*1.3))+0.35*Math.sin(TAU*2.6*t+1))*(0.65+0.35*Math.sin(TAU*0.21*t));
@@ -328,6 +378,8 @@ function ecgV(t){
     }
   }
   if(T.cpr) v+=0.7*Math.pow(Math.sin(Math.PI*((t*1.85)%1)),3);
+  if(DFsp()&&!DFcap()){const per=60/DF.pace.rate;if(t%per<Math.max(0.006,dt||0))v=1.3;}
+  if(shockP&&t>=shockP&&t-shockP<3){const u=t-shockP;v=v*Math.min(1,u/2.5)+(u<0.04?2.2:-0.8*Math.exp(-u*2));}
   return v;
 }
 /* pleth: steep systolic upstroke, rounded peak, dicrotic notch on the downslope, slow diastolic run-off into the next beat */
@@ -361,7 +413,7 @@ function co2V(t,ch,dt){
 function respV(t,ch,dt){const rr=cur('rr');if(rr<1)return (Math.random()-0.5)*0.03;ch.ph=(ch.ph+dt*rr/60)%1;return Math.sin(TAU*ch.ph);}
 const co2Max=()=>cur('etco2')>6.4?(cur('etco2')>8?12:10):8;
 const CH=[
- {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:t=>ecgV(t)*ecgSize,range:()=>[-1.05,1.35],on:()=>true,inop:()=>T.leads?'':'LEADS OFF'},
+ {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:(t,c,dt)=>ecgV(t,dt)*ecgSize,range:()=>[-1.05,1.35],on:()=>true,inop:()=>(T.leads||DFON())?'':'LEADS OFF'},
  {id:'pleth',label:'Pleth',color:'#3ee6f0',secs:5,fn:plethV,range:()=>[-0.08,1.25],on:()=>true,inop:()=>T.probe?(pulseOK()?'':'NO PULSE'):'NO SENSOR'},
  {id:'abp',label:'ABP',det:'mmHg',lines:()=>{const m=cur('sys')>150?200:160;return [m,m===200?100:80,0]},color:'#ff4a4a',secs:5,fn:abpV,range:()=>{const m=cur('sys')>150?200:160;return [0,m]},on:()=>T.abp,inop:()=>''},
  {id:'co2',label:'CO₂',det:'kPa',lines:()=>[co2Max(),co2Max()/2,0],color:'#ffe14a',secs:12,fn:co2V,range:()=>[-0.25,co2Max()],on:()=>T.co2,inop:()=>''},
@@ -380,7 +432,7 @@ function buildWaves(){
   const el=$('#w-ecg .wl');el.classList.add('lead');el.id='ecgLab';el.title='Tap to change ECG lead';$('#w-ecg').classList.add('ecgw');$('#w-ecg').addEventListener('click',leadPop);setLeadLabel();
 }
 function setLeadLabel(){const l=$('#ecgLab');if(l){l.firstChild.textContent=lead;l.querySelector('small').textContent='x'+ecgSize}}
-function leadPop(e){e.stopPropagation();let p=$('#leadPop');if(p){p.remove();return}
+function leadPop(e){e.stopPropagation();if(DFON())return;let p=$('#leadPop');if(p){p.remove();return}
   p=document.createElement('div');p.className='leadpop';p.id='leadPop';
   p.innerHTML=LEADS.map(x=>`<button type="button" data-l="${x}" class="${x===lead?'on':''}">${x}</button>`).join('')+[0.5,1,2].map(z=>`<button type="button" data-z="${z}" class="${z===ecgSize?'on':''}">Size x${z}</button>`).join('');
   p.addEventListener('click',ev=>{ev.stopPropagation();const z=ev.target.closest('[data-z]');if(z){ecgSize=+z.dataset.z;LS.set('ecgsize',ecgSize);setLeadLabel();p.remove();return}const b=ev.target.closest('[data-l]');if(!b)return;lead=b.dataset.l;LS.set('lead',lead);setLeadLabel();p.remove();mevent('lead',{l:lead})});
@@ -394,7 +446,7 @@ function drawCh(c,tn){
   if(!c.ctx||c.row.hidden||c.W<4){c.t=tn;return;}
   const W=c.W,H=c.H,ctx=c.ctx,pps=W/c.secs,dt=1/pps,gap=Math.round(16*c.dpr),pad=H*0.1;
   if(tn-c.t>1){c.t=tn-dt;c.ly=null;}
-  const [mn,mx]=c.range();
+  const [mn,mx]=c.range(),syncOn=DF.mode==='defib'&&DF.sync&&Dfb.canSync();
   ctx.lineWidth=1.6*c.dpr;ctx.strokeStyle=c.color;ctx.lineJoin='round';
   ctx.beginPath();if(c.ly!=null)ctx.moveTo(c.x,c.ly);
   while(c.t+dt<=tn){
@@ -407,6 +459,7 @@ function drawCh(c,tn){
     if(c.x+1+gap>W) ctx.clearRect(0,0,c.x+1+gap-W,H);
     if(c.ly==null)ctx.moveTo(c.x,y);else ctx.lineTo(c.x,y);
     c.ly=y;
+    if(syncOn&&c.id==='ecg')for(const b of near(c.t,dt,0)){if(b.k==='x'||b.t<=c.t-dt)continue;ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();const k=c.dpr;ctx.moveTo(c.x-12*k,3*k);ctx.lineTo(c.x-2*k,3*k);ctx.lineTo(c.x-7*k,11*k);ctx.fill();ctx.beginPath();ctx.moveTo(c.x,y);}
   }
   ctx.stroke();
 }
@@ -502,8 +555,8 @@ function measHR(){
   return span>0?60*n/span:cur('hr');
 }
 function alarms(){
-  const a=[],r=T.rhythm,pk=pulseOK(),hr=measHR();
-  if(!T.leads) a.push(['i','ECG LEADS OFF','hr']);
+  const a=[],r=DFcap()?'paced':T.rhythm,pk=pulseOK(),hr=measHR();
+  if(!T.leads&&!DFON()) a.push(['i','ECG LEADS OFF','hr']);
   else if(r==='asys') a.push(['r','*** ASYSTOLE','hr']);
   else if(r==='vf') a.push(['r','*** VFIB/VTACH','hr']);
   else if(r==='vt') a.push(['r','*** VTACH','hr']);
@@ -526,8 +579,8 @@ function alarms(){
 }
 function tick(){
   const d=new Date();$('#mClock').textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'  '+hm(d);
-  const pk=pulseOK(),r=T.rhythm;
-  $('#nHR').textContent=!T.leads?'-?-':r==='asys'?'0':r==='vf'?'---':String(Math.round(measHR()));
+  const pk=pulseOK(),r=DFcap()?'paced':T.rhythm;
+  $('#nHR').textContent=!T.leads&&!DFON()?'-?-':r==='asys'?'0':r==='vf'?'---':String(Math.round(measHR()));
   $('#nSP').textContent=(!T.probe||!pk)?'-?-':String(Math.round(cur('spo2')));
   $('#nPR').textContent=(!T.probe||!pk)?'-?-':String(Math.round(measHR()));
   for(const c of CH){if(!c.lab)continue;const t=c.on()?c.inop():'';c.lab.hidden=!t;c.lab.textContent=t;}
@@ -573,7 +626,8 @@ function tick(){
   $('#mDot').classList.toggle('ok',linked&&T.ts>0);
   $('#mSndL').textContent=localMute?'Sound off':'Sound on';$('#mSnd').classList.toggle('on',localMute);
   if(T.ts&&Date.now()-lastTr>=60000){lastTr=Date.now();trendRow('')}
-  resRender();
+  resRender();dfbRender();
+  if(soundOK()&&DF.mode==='defib'&&Dfb.st()==='charged')tone(1050,0.3,0,0.18,'sine');
 }
 function ac(){
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}
@@ -599,7 +653,7 @@ function alarmAudio(){
   else if(curAl.some(a=>a[0]==='i')){if(n-lastYel>20000){lastYel=n;[[0,523],[.3,440]].forEach(([w,f])=>tone(f,.18,w,.18));}}
 }
 function qrs(tn){
-  if(soundOK()&&T.qrs&&T.leads&&T.ts){
+  if(soundOK()&&T.qrs&&(T.leads||DFON())&&T.ts){
     for(const b of near(tn,0.5,0)) if(b.t>lastQ&&b.k!=='x'){const sp=pulseOK()&&T.probe?cur('spo2'):85;tone(300+Math.max(0,sp-60)*12,0.07,0,0.2,'sine');}
   }
   lastQ=tn;
@@ -635,21 +689,60 @@ function pick(){
   due.sort((a,b)=>b.at-a.at);let bumped=false;const showing=RAW&&typeof RAW.showing==='string'?RAW.showing:null;
   if(RAW&&RAW.seq!==lastSeqR){lastSeqR=RAW.seq;if(showing!==lastShow){if(lastShow!==undefined&&showing){sel=showing;bumped=true}lastShow=showing}}
   const ids=due.map(d=>d.id);
-  if(mediaLoaded){if(seen===null)seen=new Set(ids);else{const f=ids.filter(id=>!seen.has(id));if(f.length){sel=f[0];bumped=true;f.forEach(id=>seen.add(id))}}}
-  if(!sel||!ids.includes(sel))sel=ids.includes(showing)?showing:ids[0]||null;
+  if(mediaLoaded){if(seen===null)seen=new Set(ids);else{const f=ids.filter(id=>!seen.has(id));if(f.length){if(RAW.autoOpen!==false){sel=f[0];bumped=true}f.forEach(id=>seen.add(id))}}}
+  if(!sel||!ids.includes(sel))sel=ids.includes(showing)?showing:(RAW&&RAW.autoOpen===false?null:ids[0]||null);
   return{due,pend,bumped};
 }
 function resRender(){
   const btn=$('#mRes'),box=$('#mShow');
   if(!RAW||!resOnMonitor()){btn.hidden=true;box.hidden=true;return}
   const{due,pend,bumped}=pick();if(bumped)resOpen=true;if(RAW.blank||!sel)resOpen=false;
-  btn.hidden=!(due.length||pend.length);$('#mResL').textContent='Results ('+due.length+')'+(pend.length?' …':'');
+  btn.hidden=!due.length;$('#mResL').textContent='Results ('+due.length+')';
   box.hidden=!resOpen;if(!resOpen)return;
   const d=due.find(x=>x.id===sel),m=d&&d.m,img=$('#mShowI');
   $('#mShowK').textContent=m?m.kind||'Image':'';$('#mShowN').textContent=m?(m.name||'')+(d?'  ·  released '+hm(d.at):''):'';
   const s=isrc(sel);if(img.dataset.id!==sel){img.dataset.id=sel;img.classList.remove('zoom')}if(s&&img.getAttribute('src')!==s)img.src=s;
   $('#mThumbs').innerHTML=due.length>1?due.map(x=>`<button type="button" data-id="${esc(x.id)}" class="${x.id===sel?'on':''}"><img src="${esc(isrc(x.id))}" alt="${esc(x.m.name||'')}"></button>`).join(''):'';
 }
+
+
+/* ---------- defib front panel ---------- */
+let keySig='';
+const KPOS=[['dmon','MONITOR'],['pacer','PACER'],[50],[70],[100],[120],[150],[170],[200]];
+const kAng=i=>-135+i*270/(KPOS.length-1);
+function knobIdx(x){if(x.mode==='pacer')return 1;if(x.mode!=='defib')return 0;let b=2;KPOS.forEach((p,i)=>{if(i>1&&p[0]<=x.j)b=i});return b}
+function knobSvg(){const cx=100,cy=100;let s='<svg viewBox="0 0 200 200" role="group" aria-label="Therapy knob">';
+ KPOS.forEach((p,i)=>{const a=kAng(i)*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a),lx=cx+80*sn,ly=cy-80*cs,lab=p[1]||p[0],attr=p[1]?`data-dm="${p[0]}"`:`data-kj="${p[0]}"`;
+  s+=`<g class="kp" ${attr}><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="17" fill="transparent"/><line x1="${(cx+52*sn).toFixed(1)}" y1="${(cy-52*cs).toFixed(1)}" x2="${(cx+62*sn).toFixed(1)}" y2="${(cy-62*cs).toFixed(1)}" stroke="#8a9099" stroke-width="2"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle"${p[1]?' class="km"':''}>${lab}</text></g>`});
+ s+=`<g id="kPtr" data-knext="1" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="44" fill="#16181b" stroke="#4a4f56" stroke-width="3"/><rect x="93" y="58" width="14" height="84" rx="7" fill="#2f3338"/><rect x="96.5" y="60" width="7" height="22" rx="3.5" fill="#ffb020"/></g>`;
+ return s+`<text x="${cx}" y="196" text-anchor="middle" class="ku">ENERGY (J)</text></svg>`}
+function keysHtml(x,s){
+ if(x.mode==='pacer')return `<button type="button" data-k="rdn">Rate −</button><span class="kv"><small>RATE ppm</small>${x.pace.rate}</span><button type="button" data-k="rup">Rate +</button><button type="button" data-k="mdn">Output −</button><span class="kv"><small>OUTPUT mA</small>${x.pace.ma}</span><button type="button" data-k="mup">Output +</button><button type="button" data-k="dem">${x.pace.demand?'Demand':'Fixed'}</button><button type="button" data-k="pace" class="${x.pace.on?'on':''}">${x.pace.on?'Stop pacing':'Start pacing'}</button><button type="button" data-k="sil">Pause alarms</button>`;
+ const def=x.mode==='defib';
+ return `<button type="button" data-k="jdn" ${def?'':'disabled'}>Energy −</button><button type="button" data-k="jup" ${def?'':'disabled'}>Energy +</button><button type="button" data-k="disarm" ${def&&s!=='idle'?'':'disabled'}>Disarm</button><button type="button" data-k="nibp">Start NBP</button><button type="button" data-k="sil">Pause alarms</button><button type="button" data-k="mark">Mark event</button>`}
+function sweep(d){if(!soundOK())return;const c=AC,t=c.currentTime,o=c.createOscillator(),gn=c.createGain();o.type='sine';o.frequency.setValueAtTime(300,t);o.frequency.linearRampToValueAtTime(1100,t+d);gn.gain.setValueAtTime(0.12,t);gn.gain.setValueAtTime(0.12,t+d-0.02);gn.gain.linearRampToValueAtTime(0,t+d);o.connect(gn);gn.connect(MGo());o.start(t);o.stop(t+d+0.05)}
+function onDf(){
+ if(DF.shockAt!==lastShock){const was=lastShock;lastShock=DF.shockAt;if(was>=0&&DF.shockAt&&Date.now()-DF.shockAt<5000){shockP=now()-(Date.now()-DF.shockAt)/1000;if(soundOK()){tone(110,0.3,0,0.4,'sine');tone(70,0.45,0.05,0.35,'sine')}}}
+ if(DF.chgAt!==lastChg){const was=lastChg;lastChg=DF.chgAt;if(was>=0&&DF.chgAt&&Date.now()-DF.chgAt<2000)sweep(Dfb.dur(DF.j)/1000)}
+ dfbRender()}
+function dfbRender(){const x=DF,on=x.mode!=='off';$('#mDfb').hidden=!on;$('#dKeys').hidden=!on;$('#dOsd').hidden=!on;$('#monitor').classList.toggle('dfm',on);
+ const l=$('#ecgLab');if(l)l.firstChild.textContent=on?'Pads':lead;
+ if(!on){keySig='';return}
+ const s=Dfb.st(),def=x.mode==='defib',idx=knobIdx(x);
+ const kp=$('#kPtr');if(kp)kp.setAttribute('transform',`rotate(${kAng(idx)} 100 100)`);
+ document.querySelectorAll('#dKnob .kp').forEach((g,i)=>g.classList.toggle('on',i===idx));
+ $('#dSync').disabled=!def;$('#dSync').classList.toggle('on',def&&x.sync);$('#dChg').disabled=!def||s!=='idle';$('#dShk').disabled=!def||s!=='charged';$('#dShk').classList.toggle('ready',def&&s==='charged');
+ const osd=$('#dOsd');osd.classList.toggle('charging',def&&s==='charging');osd.classList.toggle('charged',def&&s==='charged');
+ $('#dMode').textContent=x.mode==='pacer'?'PACER · '+(x.pace.demand?'DEMAND':'FIXED'):def?'MANUAL DEFIB'+(x.sync?' · SYNC':''):'MONITOR';
+ $('#dBig').textContent=x.mode==='pacer'?`${x.pace.rate} ppm · ${x.pace.ma} mA`:def?x.j+' J':'';
+ $('#dMsg').textContent=(x.shocks&&x.mode!=='pacer'?'Shocks: '+x.shocks+' · ':'')+Dfb.msg();
+ const k=JSON.stringify([x.mode,x.j,x.pace,s]);if(k!==keySig){keySig=k;$('#dKeys').innerHTML=keysHtml(x,s)}}
+const RHN={sinus:'Sinus',af:'AF',flutter:'Flutter',svt:'SVT',vt:'VT',vf:'VF',asys:'Asystole',pea:'PEA',chb:'CHB',paced:'Paced'};
+const DKEYS={jdn:()=>Dfb.stepJ(-1),jup:()=>Dfb.stepJ(1),disarm:()=>Dfb.disarm(),nibp:()=>{if(nbp.st!=='meas')startNbp('key')},sil:()=>$('#mSil').click(),mark:()=>{mevent('dfb',{txt:'Event marked on the defib'})},rdn:()=>Dfb.stepRate(-1),rup:()=>Dfb.stepRate(1),mdn:()=>Dfb.stepMa(-1),mup:()=>Dfb.stepMa(1),dem:()=>Dfb.demand(),pace:()=>Dfb.pace(!DF.pace.on)};
+function dh(e){const t=e.target.closest('[data-dm],[data-kj],[data-k],[data-knext],button');if(!t||t.disabled)return;const ds=t.dataset;
+ if(!audioOn){ac();audioOn=true}
+ if(ds.dm)Dfb.setMode(ds.dm);else if(ds.kj)Dfb.knob(+ds.kj);else if(ds.knext){const p=KPOS[(knobIdx(DF)+1)%KPOS.length];p[1]?Dfb.setMode(p[0]):Dfb.knob(p[0])}
+ else if(ds.k){if(!DKEYS[ds.k])return;DKEYS[ds.k]()}else if(t.id==='dSync')Dfb.sync();else if(t.id==='dChg')Dfb.charge();else if(t.id==='dShk')Dfb.shock(RHN[T.rhythm]||T.rhythm);else return;onDf()}
 
 /* ---------- link to the session ---------- */
 function mevent(type,extra){if(fdb&&code)sref('mevents').push({t:Date.now(),type,...(extra||{})}).catch(()=>{})}
@@ -660,12 +753,14 @@ async function connect(){
   fdb.ref('.info/connected').on('value',s=>{linked=!!s.val();if(linked){const r=sref('peers/'+deviceId);r.onDisconnect().remove();r.set({role:'monitor',at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}});
   let had=false;
   sref('state').on('value',s=>{const v=s.val();if(v&&typeof v==='object'){had=true;ended=false;applyState(v)}else if(had){ended=true}});
+  sref('dfb').on('value',s=>{DF=DFX.cleanDfb(s.val());onDf()});
   sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||'').slice(0,60),kind:String(m.kind||'').slice(0,20)}));mediaLoaded=true;resRender()});
   sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({me:id===deviceId,role:String(p.role||'')}));resRender()});
 }
 
 /* ---------- start ---------- */
 buildWaves();layout();
+$('#dKnob').innerHTML=knobSvg();$('#mDfb').addEventListener('click',dh);$('#dKeys').addEventListener('click',dh);dfbRender();
 requestAnimationFrame(loop);setInterval(tick,500);setInterval(alarmAudio,250);tick();
 $('#mGo').onclick=()=>{ac();audioOn=true;$('#mStart').hidden=true;goFull();wake();setTimeout(()=>tone(880,.15,0,.25),80);};
 $('#mSil').onclick=()=>{silUntil=Date.now()<silUntil?0:Date.now()+120000;tick();if(silUntil)mevent('silence');};

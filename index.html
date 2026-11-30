@@ -74,7 +74,7 @@ button{cursor:pointer}
 .peers{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .peer{font:inherit;font-size:13px;background:transparent;cursor:pointer;min-height:30px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
 .peer.on{background:var(--accbg);color:var(--acc);border-color:transparent;font-weight:600}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 14px 0}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:10px 14px 0}
 .tabs button{border:0;background:transparent;padding:10px;border-bottom:3px solid transparent;font-weight:600;color:var(--mut);min-height:44px}
 .tabs button.on{color:var(--ink);border-color:var(--acc)}
 .tab{padding:6px 14px 14px}
@@ -197,7 +197,7 @@ button{cursor:pointer}
 @media(orientation:portrait) and (max-width:820px){.mbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr)}.nums{grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr))}.waves{border-right:0}.nb strong{font-size:clamp(40px,12vw,90px)}}
 
 /* results: PACS-like, always dark */
-.res{position:fixed;inset:0;background:#05080b;color:#dfe7ee;display:grid;grid-template-rows:auto minmax(0,1fr);color-scheme:dark}
+.res{position:fixed;inset:0;min-height:100dvh;background:#000;color:#dfe7ee;display:grid;grid-template-rows:auto minmax(0,1fr);color-scheme:dark}
 .rtop{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#0e1620;border-bottom:1px solid #1d2a36;white-space:nowrap}
 .rtop strong{font:700 22px "Barlow Condensed",sans-serif}
 .rsel{flex:none!important;min-height:34px!important;background:#1a2735!important;border:1px solid #2a3c4f!important;color:#dfe7ee!important;border-radius:8px!important;padding:2px 8px!important;font-size:14px!important}
@@ -213,6 +213,23 @@ button{cursor:pointer}
 .ri b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ri small{color:#8fa4b8;font-size:13px}
 .ri.pend{opacity:.7;cursor:default}
+.ri em.new{font-style:normal;background:#ffb020;color:#000;font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px;margin-right:6px}
+html.dark-dev,html.dark-dev body{background:#000}
+.rfs{background:#1a2735;border:1px solid #2a3c4f;border-radius:8px;color:#dfe7ee;min-height:36px;padding:4px 12px;font-weight:600}
+/* defib tab on the controller */
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.cdb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.cdb button{min-height:68px;border-radius:12px;font-weight:700;font-size:19px;border:2px solid var(--line);background:var(--panel)}
+.cdb .chg{background:#ffd23f;border-color:#d9a900;color:#2a2000}
+.cdb .shk{background:#ff6a00;border-color:#e05a00;color:#fff}
+.cdb .shk.ready{animation:shk .6s steps(2) infinite}
+.cdb button:disabled{opacity:.35;animation:none}
+@keyframes shk{50%{background:#ffb066}}
+.dst{margin-top:12px;background:#0b0f14;color:#fff;border-radius:12px;padding:10px 14px;display:grid;gap:2px;font-family:"Barlow Condensed",sans-serif}
+.dst small{color:#ffb020;font-weight:700;letter-spacing:.06em;font-size:15px}
+.dst b{font-size:34px;line-height:1}
+.dst span{font-family:Barlow,sans-serif;color:#cfd8e0;font-size:15px}
+.capt.yes{color:var(--acc)}.capt.no{color:var(--bad)}
 .ri .pbox{width:52px;height:52px;border-radius:6px;border:1px dashed #35506a;display:grid;place-items:center;color:#8fa4b8;font-size:12px}
 .viewer{position:relative;overflow:hidden;background:#000;touch-action:none;cursor:grab}
 .viewer img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-drag:none}
@@ -235,6 +252,7 @@ button{cursor:pointer}
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js?v=2"></script>
+<script src="defib.js?v=1"></script>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-database-compat.js"></script>
@@ -279,7 +297,7 @@ button{cursor:pointer}
 <!-- CONTROLLER -->
 <section id="v-control" class="view ctl" hidden>
   <header class="ctop"><a href="#" class="back" aria-label="Back to start">‹</a><strong>Controller</strong><span class="cchip" id="cChip"></span><div class="peers" id="cPeers"></div></header>
-  <nav class="tabs"><button data-tab="vit" class="on">Vitals</button><button data-tab="res">Results</button><button data-tab="log">Log</button><button data-tab="dev">Devices</button></nav>
+  <nav class="tabs"><button data-tab="vit" class="on">Vitals</button><button data-tab="dfb">Defib</button><button data-tab="res">Results</button><button data-tab="log">Log</button><button data-tab="dev">Devices</button></nav>
   <div id="tab-vit" class="tab">
     <h3>Patient</h3>
     <div class="pat"><input id="cPName2" maxlength="16" placeholder="Patient name" aria-label="Patient name (session name)" readonly title="The patient name is the session name. Start a new session to change it."></div>
@@ -292,6 +310,7 @@ button{cursor:pointer}
     <div class="row2"><button id="cNibp" class="btn">Cycle NIBP now</button><button id="cSil" class="btn ghost">Silence monitor</button><label class="chk"><input type="checkbox" id="cBpAuto" checked> Cycle NIBP when BP is sent</label></div>
     <details class="savep"><summary>Save these settings as a preset</summary><form id="cSaveP"><input id="cPName" maxlength="40" placeholder="Preset name, e.g. DKA"><button class="btn">Save</button></form></details>
   </div>
+  <div id="tab-dfb" class="tab" hidden><div id="cDfb"></div></div>
   <div id="tab-res" class="tab" hidden>
     <h3>Add images</h3>
     <div class="up"><select id="cKind" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option></select><label class="btn pri"><input type="file" id="cFile" accept="image/*" multiple hidden>Upload</label></div>
@@ -299,6 +318,7 @@ button{cursor:pointer}
     <p class="note" id="cUpMsg"></p>
     <h3>Show results on</h3><div id="cWhere" class="seg"></div><p class="where" id="cWhereNow"></p>
     <h3>When I release, show it</h3><div id="cDelay" class="seg"></div>
+    <h3>Once it's released</h3><div id="cOpen" class="seg"></div>
     <h3>Library</h3><div id="cMedia"></div>
     <div class="row2"><button id="cBlank" class="btn ghost">Blank the results screen</button></div>
   </div>
@@ -339,7 +359,7 @@ button{cursor:pointer}
 
 <!-- RESULTS -->
 <section id="v-results" class="view res" hidden>
-  <header class="rtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><select id="rKind" class="rsel" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option></select><label class="rup"><input type="file" id="rFile" accept="image/*" multiple hidden>Upload</label><span class="dot wait" id="rDot"></span></header>
+  <header class="rtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><select id="rKind" class="rsel" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option></select><label class="rup"><input type="file" id="rFile" accept="image/*" multiple hidden>Upload</label><button class="rfs" id="rFs" type="button">Full screen</button><span class="dot wait" id="rDot"></span></header>
   <div class="rbody">
     <aside class="rlist" id="rList"></aside>
     <main class="viewer" id="rView">
@@ -386,14 +406,14 @@ const PRESETS=[
  {name:'Asystole',rhythm:'asystole',pulse:false,st:false,v:pv(0,70,0,0,0,0.8,36.2)},
  {name:'PEA',rhythm:'pea',pulse:false,st:false,v:pv(48,70,0,0,0,1.4,36.3)},
  {name:'ROSC',rhythm:'sinus',pulse:true,st:true,v:pv(108,94,12,98,60,4.6,36.3)}];
-const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
+const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130210242';
+const APP_V='20261130220000';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
-  await Promise.all(['./','index.html','config.js?v=2'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
+  await Promise.all(['./','index.html','config.js?v=2','defib.js?v=1'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
  chk();setInterval(chk,120000)})();
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
 const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
@@ -405,6 +425,11 @@ const code=CODE_RE.test(qcode)?qcode:null;
 const deviceId=Math.random().toString(36).slice(2,12)+Date.now().toString(36);
 let PEERS=[], mediaLoaded=false, S=DEF(), fdb=null, lib=[], smedia=[], uploaded=new Set(), imgCache={}, imgLoading=new Set(), customP=LS.get('presets',[]), LOG=code?LS.get('log.'+code,[]):[], role=null, link='wait';
 const sref=p=>fdb.ref('sessions/'+code+(p?'/'+p:''));
+/* ---------- defibrillator (shared with the monitor tablet at sessions/<code>/dfb) ---------- */
+let DF=EDSIM_DFB.DFB(),dfLastShock=-1;
+const Dfb=EDSIM_DFB.makeDfb({df:()=>DF,save:()=>{if(fdb&&code)sref('dfb').set(JSON.parse(JSON.stringify(DF))).catch(()=>toast('Could not send to the defib'));if(role==='control')Ctl.renderDfb(true)},log:t=>addLog(t),rhythm:()=>S.rhythm,hr:()=>S.v.hr});
+function dfApplyAfter(k){const by=n=>PRESETS.find(p=>p.name===n),nm={sinus:'Normal',rosc:'ROSC',vf:'VF arrest',asystole:'Asystole',pea:'PEA'}[k],p0=by(nm);if(!p0)return;
+ const v=k==='sinus'?{...p0.v,hr:92}:{...p0.v};S.v={...S.v,...v};S.rhythm=p0.rhythm;S.pulse=p0.pulse;S.st=!!p0.st;S.ramp=0;if(p0.pulse)S.nibp={sys:v.sys,dia:v.dia,at:Date.now()};publish();addLog('After shock: '+EDSIM_DFB.AFTER.find(a=>a[0]===k)[1])}
 const subs=[]; const changed=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
 const libAll=()=>[...lib,...smedia.filter(m=>m.shared&&!lib.some(x=>x.id===m.id))];
 const mediaList=()=>role==='control'?libAll():smedia;
@@ -419,8 +444,8 @@ function makePicker(){let sel=null,seen=null,lastShow,lastSeq=-1;
  return{set(id){sel=id},pick(){const now=Date.now(),due=[],pend=[];for(const r of S.released){const m=mediaById(r.id);if(!m)continue;(r.at<=now?due:pend).push({...r,m})}due.sort((a,b)=>b.at-a.at);let bumped=false;
   if(S.seq!==lastSeq){lastSeq=S.seq;if(S.showing!==lastShow){if(lastShow!==undefined&&S.showing){sel=S.showing;bumped=true}lastShow=S.showing}}
   const ids=due.map(d=>d.id);
-  if(mediaLoaded){if(seen===null)seen=new Set(ids);else{const f=ids.filter(id=>!seen.has(id));if(f.length){sel=f[0];bumped=true;f.forEach(id=>seen.add(id))}}}
-  if(!sel||!ids.includes(sel))sel=ids.includes(S.showing)?S.showing:ids[0]||null;
+  if(mediaLoaded){if(seen===null)seen=new Set(ids);else{const f=ids.filter(id=>!seen.has(id));if(f.length){if(S.autoOpen){sel=f[0];bumped=true}f.forEach(id=>seen.add(id))}}}
+  if(!sel||!ids.includes(sel))sel=ids.includes(S.showing)?S.showing:(S.autoOpen?ids[0]||null:null);
   return{due,pend,sel,bumped}}}}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -432,7 +457,7 @@ function clean(s){
   alarms:s.alarms!==false,beep:s.beep!==false,ect:!!s.ect,cpr:!!s.cpr,leads:s.leads!==false,probe:s.probe!==false,abp:!!s.abp,co2:!!s.co2,silenceAt:Number(s.silenceAt)||0,
   nibp:{sys:Number(s.nibp?.sys)||0,dia:Number(s.nibp?.dia)||0,at:Number(s.nibp?.at)||0},
   released:Array.isArray(s.released)?s.released.filter(r=>r&&typeof r.id==='string').slice(0,100).map(r=>({id:r.id,at:Number(r.at)||0})):[],
-  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,16):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
+  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,autoOpen:s.autoOpen!==false,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,16):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
 }
 function applyState(raw){const s=clean(raw);if(!s||s.seq<=S.seq)return;S=s;changed()}
 
@@ -529,7 +554,7 @@ const Mon=(()=>{
  const mp=makePicker();let resOpen=false;
  function resRender(){const btn=$('#mResBtn'),pan=$('#mRes');if(!resOnMonitor()){btn.hidden=true;pan.hidden=true;$('#v-monitor').classList.remove('resopen');return}
   const{due,pend,sel,bumped}=mp.pick();if(bumped)resOpen=true;if(S.blank||!sel)resOpen=false;
-  btn.hidden=!(due.length||pend.length);btn.querySelector('span').textContent=`Results (${due.length})`+(pend.length?' · pending':'');
+  btn.hidden=!due.length;btn.querySelector('span').textContent=`Results (${due.length})`;
   pan.hidden=!resOpen;$('#v-monitor').classList.toggle('resopen',resOpen);if(!resOpen)return;
   const m=mediaById(sel),r=due.find(d=>d.id===sel),im=$('#mResImg');
   const s=src(m);if(im.dataset.id!==sel){im.dataset.id=sel;im.classList.remove('zoom')}if(s&&im.getAttribute('src')!==s)im.src=s;
@@ -558,25 +583,27 @@ const Mon=(()=>{
 
 /* ---------- RESULTS ---------- */
 const Res=(()=>{
- const rp=makePicker();let sel=null,sc=1,tx=0,ty=0,inv=false,timer=0,drag=null,curImg=null;
+ const rp=makePicker(),opened=new Set();let sel=null,sc=1,tx=0,ty=0,inv=false,timer=0,drag=null,curImg=null;
  const img=()=>$('#rImg');
  function applyT(){const i=img();i.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;i.style.filter=`${inv?'invert(1) ':''}brightness(${$('#rBr').value}%) contrast(${$('#rCt').value}%)`;$('[data-z=inv]').classList.toggle('on',inv)}
  function resetT(){sc=1;tx=ty=0;inv=false;$('#rBr').value=100;$('#rCt').value=100;applyT()}
  function render(){if(role!=='results')return;const pk=rp.pick(),{due,pend}=pk;sel=pk.sel;$('#rPt').textContent=S.patient.toUpperCase()+(S.pinfo?' · '+S.pinfo:'')+' · '+S.bed+(code?' · '+code:'');
   const blank=S.blank||!sel;
   let h='';
-  if(due.length)h+='<h4>Released</h4>'+due.map(d=>`<button class="ri${d.id===sel&&!blank?' on':''}" data-id="${esc(d.id)}"><img src="${esc(src(d.m))}" alt=""><span><b>${esc(d.m.name||'Untitled')}</b><small>${esc(d.m.kind||'')} · ${hm(d.at)}</small></span></button>`).join('');
-  if(pend.length)h+='<h4>Requested</h4>'+pend.map(d=>`<div class="ri pend"><span class="pbox">pending</span><span><b>${esc(d.m.kind||'Result')}</b><small>Awaiting report</small></span></div>`).join('');
+  if(due.length)h+='<h4>Released</h4>'+due.map(d=>`<button class="ri${d.id===sel&&!blank?' on':''}" data-id="${esc(d.id)}"><img src="${esc(src(d.m))}" alt=""><span><b>${opened.has(d.id)?'':'<em class="new">NEW</em>'}${esc(d.m.name||'Untitled')}</b><small>${esc(d.m.kind||'')} · ${hm(d.at)}</small></span></button>`).join('');
+  if(false)h+=''+pend.map(d=>`<div class="ri pend"><span class="pbox">pending</span><span><b>${esc(d.m.kind||'Result')}</b><small>Awaiting report</small></span></div>`).join('');
   if(!h)h='<h4>No results yet</h4>';
   $('#rList').innerHTML=h;
   const m=blank?null:mediaById(sel);
   $('#rEmpty').hidden=!!m;img().hidden=!m;$('#rTools').hidden=!m;$('#rCap').hidden=!m;
-  if(m){const s=src(m);if(curImg!==m.id){curImg=m.id;resetT()}if(s&&img().getAttribute('src')!==s)img().src=s;const r=due.find(d=>d.id===m.id);$('#rCap').innerHTML=`${esc(m.name||'Untitled')}<small>${esc(m.kind||'')} · released ${r?hm(r.at):''}</small>`}
-  else{curImg=null;$('#rEmpty').innerHTML=pend.length?'<div><b>Results requested</b>Waiting for them to come back.</div>':'<div><b>Awaiting results</b>Nothing has been released yet.</div>'}}
+  if(m){opened.add(m.id);const s=src(m);if(curImg!==m.id){curImg=m.id;resetT()}if(s&&img().getAttribute('src')!==s)img().src=s;const r=due.find(d=>d.id===m.id);$('#rCap').innerHTML=`${esc(m.name||'Untitled')}<small>${esc(m.kind||'')} · released ${r?hm(r.at):''}</small>`}
+  else{curImg=null;$('#rEmpty').innerHTML=due.length?'<div><b>Select a result</b>Click one in the list to open it.</div>':'<div><b>Awaiting results</b>Nothing has been released yet.</div>'}}
  function init(){
   subs.push(render);
   $('#rList').addEventListener('click',e=>{const b=e.target.closest('.ri[data-id]');if(!b)return;rp.set(b.dataset.id);render()});
   $('#rTools').addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z==='fit'){sc=1;tx=ty=0}if(z==='in')sc=clamp(sc*1.25,0.5,8);if(z==='out')sc=clamp(sc/1.25,0.5,8);if(z==='inv')inv=!inv;applyT()});
+  $('#rFs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Full screen is blocked here. Use F11.'))}catch(e){toast('Use F11 for full screen')}});
+  addEventListener('fullscreenchange',()=>{$('#rFs').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
   $('#rBr').addEventListener('input',applyT);$('#rCt').addEventListener('input',applyT);
   const v=$('#rView');
   v.addEventListener('wheel',e=>{if(img().hidden)return;e.preventDefault();sc=clamp(sc*(e.deltaY<0?1.12:1/1.12),0.5,8);applyT()},{passive:false});
@@ -620,6 +647,7 @@ const Ctl=(()=>{
  function whereNow(){const el=$('#cWhereNow');if(!el)return;const on=resOnMonitor();el.textContent=S.resMode==='auto'?(on?'Right now: on the monitor tablet, because no results screen is connected.':'Right now: on the results screen.'):S.resMode==='screen'?(resScreenOnline()?'Results go to the results screen only.':'Results go to the results screen only. None is connected yet.'):'Results open on the monitor tablet, over the waveforms.'}
  function renderRes(){
   $('#cWhere').innerHTML=WHERE.map(([k,l])=>`<button data-where="${k}" class="${S.resMode===k?'on':''}">${l}</button>`).join('');whereNow();
+  $('#cOpen').innerHTML=[[1,'Open it on screen'],[0,'List only, they click']].map(([k,l])=>`<button data-open="${k}" class="${(S.autoOpen?1:0)===k?'on':''}">${l}</button>`).join('');
   $('#cDelay').innerHTML=DELAYS.map(d=>`<button data-delay="${d}" class="${delay===d?'on':''}">${d?d+' min':'Now'}</button>`).join('');
   const now=Date.now();
   $('#cMedia').innerHTML=libAll().length?libAll().map(m=>{const r=S.released.find(x=>x.id===m.id);let st,acts;
@@ -635,17 +663,41 @@ const Ctl=(()=>{
  function renderDev(){if(!code)return;$('#cCode').textContent=S.patient&&slug(S.patient)===code?S.patient:code;const base=location.origin+location.pathname;$('#cUrl').textContent=base.replace(/^https?:\/\//,'');
   const qr=(el,url)=>{try{const q=qrcode(0,'M');q.addData(url);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.textContent=url}};
   qr($('#qMon'),base+'monitor.html?s='+code);qr($('#qRes'),base+'?s='+code+'#results');peers()}
- function tabTo(t){tab=t;$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['vit','res','log','dev'].forEach(x=>$('#tab-'+x).hidden=x!==t);$('.cfoot').hidden=t!=='vit';if(t==='res')renderRes();if(t==='log')renderLog();if(t==='dev')renderDev()}
+ function tabTo(t){tab=t;$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['vit','dfb','res','log','dev'].forEach(x=>$('#tab-'+x).hidden=x!==t);$('.cfoot').hidden=t!=='vit';if(t==='res')renderRes();if(t==='dfb')renderDfb(true);if(t==='log')renderLog();if(t==='dev')renderDev()}
  async function upload(files){const kind=$('#cKind').value,list=[...files].filter(f=>f.type.startsWith('image/'));let n=0;
   for(const f of list){$('#cUpMsg').textContent=`Adding ${n+1} of ${list.length}…`;
    try{const data=await compress(f);const m={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,'').slice(0,60),kind,data,at:Date.now()};await IDB.put(m);lib.unshift(m);n++}catch(e){toast('Could not add '+f.name)}}
   $('#cUpMsg').textContent=n?`Added ${n} to this phone. Tap a name to rename it.`:'';renderRes()}
  async function ensureUploaded(id){if(uploaded.has(id))return true;const m=lib.find(x=>x.id===id);if(!m||!fdb){toast('Not linked yet');return false}
   try{toast('Sending image…');await sref('images/'+id).set(m.data);await sref('imeta/'+id).set({name:m.name||'',kind:m.kind||'',at:Date.now()});uploaded.add(id);return true}catch(e){toast('Could not send image: '+(e?.code||e?.message||'error'));return false}}
+ let dfbSig='';
+ const prow=(k,l,u,val,min,max,stp)=>`<div class="prm" data-pk="${k}"><span class="pl">${l} <i>${u}</i></span><button class="pm" data-d="-1" aria-label="Decrease ${l}">−</button><output>${val}</output><button class="pm" data-d="1" aria-label="Increase ${l}">+</button><input type="range" min="${min}" max="${max}" step="${stp}" value="${val}" aria-label="${l}"></div>`;
+ function renderDfb(force){if(role!=='control')return;const x=DF,s=Dfb.st(),sig=JSON.stringify([x,s,Dfb.msg(),S.rhythm,S.v.hr]);if(!force&&sig===dfbSig)return;dfbSig=sig;
+  const M=[['off','Bedside'],['dmon','Defib'],['defib','Manual J'],['pacer','Pacer']];
+  let h=`<h3>Monitor tablet screen</h3><div class="seg">${M.map(([k,l])=>`<button data-dm="${k}" class="${x.mode===k?'on':''}">${l}</button>`).join('')}</div>`;
+  if(x.mode==='off')h+='<p class="note">Bedside shows the normal monitor. Defib turns the tablet into the front of the defibrillator: screen, therapy knob, Sync, Charge, Shock and soft keys. Learners then work it themselves. Manual J and Pacer also turn the knob for them.</p>';
+  else h+=`<div class="dst"><small>${x.mode==='dmon'?'DEFIB · MONITOR':x.mode==='defib'?'MANUAL DEFIB'+(x.sync?' · SYNC':''):'PACER · '+(x.pace.demand?'DEMAND':'FIXED')}</small><b>${x.mode==='dmon'?'Monitor':x.mode==='defib'?x.j+' J':(x.pace.on?x.pace.rate+' ppm · '+x.pace.ma+' mA':'Pacer off')}</b><span>${esc(Dfb.msg())}</span></div>`;
+  if(x.mode==='defib'){
+   h+=`<h3>Energy</h3><div class="rgrid">${[50,70,100,120,150,170,200].map(j=>`<button data-j="${j}" class="${x.j===j?'on':''}">${j} J</button>`).join('')}</div>`;
+   h+=`<div class="toggles"><label class="tg">Sync (cardioversion)<input type="checkbox" data-sync ${x.sync?'checked':''}></label></div>`;
+   h+=`<div class="cdb"><button class="chg" data-a="charge" ${s!=='idle'?'disabled':''}>Charge</button><button class="shk${s==='charged'?' ready':''}" data-a="shock" ${s!=='charged'?'disabled':''}>Shock</button><button data-a="disarm" ${s==='idle'?'disabled':''}>Disarm</button></div>`}
+  if(x.mode==='defib'||x.mode==='dmon'){
+   h+=`<h3>After the next shock, change the rhythm to</h3><div class="chips wrap">${EDSIM_DFB.AFTER.map(([k,l])=>`<button class="chip${x.after===k?' on':''}" data-after="${k}">${l}</button>`).join('')}</div><p class="note">Learners don't see this. It changes 2–3 seconds after the shock, then resets to No change. Keep this phone on the Controller during the scenario.</p>`;
+   h+=`<div class="row2"><span>Shocks given: <b>${x.shocks}</b></span><button class="btn sm ghost" data-a="reset">Reset count</button></div>`}
+  if(x.mode==='pacer'){const intr=['vf','asystole'].includes(S.rhythm)?0:S.v.hr;let cs,cc='';
+   if(!Dfb.pacing())cs='Not pacing';else if(!Dfb.spiking())cs="Inhibited: the patient's own rate is above the pacing rate";
+   else if(Dfb.captured()){cs='Capture'+(x.mech?', with a pulse':', but no pulse');cc=x.mech?'yes':'no'}
+   else{cs=S.rhythm==='vf'?'No capture (VF)':`Spikes but no capture. Output needs to reach ${x.thr} mA`;cc='no'}
+   h+='<h3>Pacing</h3>'+prow('rate','Rate','ppm',x.pace.rate,30,180,5)+prow('ma','Output','mA',x.pace.ma,0,200,5);
+   h+=`<div class="seg"><button data-dem="1" class="${x.pace.demand?'on':''}">Demand</button><button data-dem="0" class="${x.pace.demand?'':'on'}">Fixed</button></div>`;
+   h+=`<div class="row2"><button class="btn ${x.pace.on?'danger':'pri'}" data-a="pace">${x.pace.on?'Stop pacing':'Start pacing'}</button></div>`;
+   h+='<h3>Facilitator only (not shown on the tablet)</h3>'+prow('thr','Capture threshold','mA',x.thr,0,200,5);
+   h+=`<div class="toggles"><label class="tg">Pulse when captured<input type="checkbox" data-mech ${x.mech?'checked':''}></label></div><p class="note">Now: <b class="capt ${cc}">${esc(cs)}</b>. The tablet only shows spikes and complexes, so learners still have to feel for a pulse.</p>`}
+  $('#cDfb').innerHTML=h}
  function relSet(id,at){S.released=S.released.filter(r=>r.id!==id);S.released.push({id,at})}
  function init(){
   D=fromS();
-  subs.push(()=>{$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';if(!dirty){D=fromS();if(role==='control'&&tab==='vit')renderVit()}else mark();if(role==='control'&&tab==='res')renderRes()});
+  subs.push(()=>{$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';if(!dirty){D=fromS();if(role==='control'&&tab==='vit')renderVit()}else mark();if(role==='control'&&tab==='res')renderRes();if(role==='control'&&tab==='dfb')renderDfb()});
   $('#cPeers').addEventListener('click',e=>{if(e.target.closest('[data-go]'))tabTo('dev')});
   $('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tabTo(b.dataset.tab)});
   const vit=$('#tab-vit');
@@ -665,6 +717,15 @@ const Ctl=(()=>{
   $('#cPInfo').addEventListener('change',e=>patSave('pinfo',e.target.value,'Age/sex'));
   $('#cPBed').addEventListener('change',e=>patSave('bed',e.target.value,'Bed'));
   $('#cSil').addEventListener('click',()=>{S.silenceAt=Date.now();publish();addLog('Monitor alarms silenced (2 min)');toast('Monitor alarms silenced for 2 min')});
+  const dt=$('#tab-dfb');
+  dt.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const ds=t.dataset,x=DF;
+   if(ds.dm)Dfb.setMode(ds.dm);else if(ds.j)Dfb.knob(+ds.j);else if(ds.after)Dfb.setAfter(ds.after);else if(ds.dem)Dfb.demand(ds.dem==='1');
+   else if(ds.a==='charge')Dfb.charge();else if(ds.a==='shock')Dfb.shock(RH[S.rhythm]||S.rhythm);else if(ds.a==='disarm')Dfb.disarm();else if(ds.a==='reset')Dfb.resetCount();else if(ds.a==='pace')Dfb.pace(!x.pace.on);
+   else if(ds.d){const k=t.closest('.prm')?.dataset.pk,sg=+ds.d;if(k==='rate')Dfb.stepRate(sg);else if(k==='ma')Dfb.stepMa(sg);else if(k==='thr')Dfb.setThr(x.thr+5*sg);else return}
+   else return;renderDfb(true)});
+  dt.addEventListener('input',e=>{if(e.target.type!=='range')return;const o=e.target.closest('.prm')?.querySelector('output');if(o)o.textContent=e.target.value});
+  dt.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-sync]'))Dfb.sync();else if(t.matches('[data-mech]'))Dfb.mech(t.checked);else if(t.type==='range'){const k=t.closest('.prm').dataset.pk,v=+t.value;if(k==='rate')Dfb.setRate(v);else if(k==='ma')Dfb.setMa(v);else if(k==='thr')Dfb.setThr(v)}else return;renderDfb(true)});
+  setInterval(()=>{if(role==='control'&&tab==='dfb')renderDfb()},400);
   $('#cSend').addEventListener('click',send);
   $('#cLive').addEventListener('change',e=>{if(e.target.checked)send()});
   $('#cNibp').addEventListener('click',()=>{S.nibp={sys:S.v.sys,dia:S.v.dia,at:Date.now()};publish();addLog('NIBP cycled');toast('NIBP cycling on the monitor')});
@@ -673,11 +734,12 @@ const Ctl=(()=>{
   const res=$('#tab-res');
   $('#cFile').addEventListener('change',e=>{upload(e.target.files);e.target.value=''});
   res.addEventListener('click',async e=>{const t=e.target,d=t.closest('[data-delay]');if(d){delay=+d.dataset.delay;renderRes();return}
+   const op=t.closest('[data-open]');if(op){S.autoOpen=op.dataset.open==='1';publish();addLog('Results: '+(S.autoOpen?'open on screen when released':'list only when released'));renderRes();return}
    const w=t.closest('[data-where]');if(w){S.resMode=w.dataset.where;publish();addLog('Results shown on: '+WHERE.find(x=>x[0]===S.resMode)[1]);renderRes();return}
    const id=k=>t.closest(`[data-${k}]`)?.dataset[k.replace(/-(\w)/g,(_,c)=>c.toUpperCase())];
    const nm=i=>mediaById(i)?.name||'Image';let v;
-   if((v=id('rel'))){if(!await ensureUploaded(v))return;relSet(v,Date.now()+delay*60000);if(!delay){S.showing=v;S.blank=false}else S.blank=false;publish();addLog(`${nm(v)} ${delay?'requested, back in '+delay+' min':'released'}`)}
-   else if((v=id('now'))){relSet(v,Date.now());S.showing=v;S.blank=false;publish();addLog(nm(v)+' released')}
+   if((v=id('rel'))){if(!await ensureUploaded(v))return;relSet(v,Date.now()+delay*60000);if(!delay&&S.autoOpen)S.showing=v;S.blank=false;publish();addLog(`${nm(v)} ${delay?'requested, back in '+delay+' min':'released'}`)}
+   else if((v=id('now'))){relSet(v,Date.now());if(S.autoOpen)S.showing=v;S.blank=false;publish();addLog(nm(v)+' released')}
    else if((v=id('show'))){S.showing=v;S.blank=false;publish();addLog(nm(v)+' shown')}
    else if((v=id('recall'))){S.released=S.released.filter(r=>r.id!==v);if(S.showing===v)S.showing=null;publish();addLog(nm(v)+' recalled')}
    else if((v=id('del-m'))){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='Tap to confirm';setTimeout(()=>{if(t.isConnected){t.dataset.arm='';t.textContent='Delete'}},3000);return}
@@ -690,15 +752,16 @@ const Ctl=(()=>{
   $('#cCopy').addEventListener('click',async()=>{const t0=LOG[0]?.t||0;const txt=LOG.map(e=>{const s=Math.round((e.t-t0)/1000);return `${hm(e.t)} (+${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}) ${e.text}`}).join('\n');try{await navigator.clipboard.writeText(txt);toast('Log copied')}catch(err){toast('Copy is blocked here. Select the log text instead.')}});
   $('#cNew').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()-newArm>3000){newArm=Date.now();b.textContent='Tap again to reset';setTimeout(()=>b.textContent='Reset scenario',3000);return}
    newArm=0;b.textContent='Reset scenario';const n=PRESETS[0];S.v={...n.v};S.rhythm=n.rhythm;S.pulse=true;S.st=false;S.ramp=0;S.released=[];S.showing=null;S.blank=false;S.nibp={sys:n.v.sys,dia:n.v.dia,at:Date.now()};
-   LOG=[];dirty=false;D=fromS();publish();if(fdb){sref('images').remove().catch(()=>{});sref('imeta').remove().catch(()=>{});sref('mevents').remove().catch(()=>{});uploaded.clear()}addLog('Scenario reset');renderVit();renderLog();toast('Scenario reset')});
+   LOG=[];dirty=false;D=fromS();publish();if(fdb){sref('images').remove().catch(()=>{});sref('imeta').remove().catch(()=>{});sref('mevents').remove().catch(()=>{});DF=EDSIM_DFB.DFB();sref('dfb').set(DF).catch(()=>{});uploaded.clear()}addLog('Scenario reset');renderVit();renderLog();toast('Scenario reset')});
   let endArm=0;$('#cEnd').addEventListener('click',async e=>{const b=e.currentTarget;if(Date.now()-endArm>3000){endArm=Date.now();b.textContent='Tap again to end';setTimeout(()=>b.textContent='End session',3000);return}
    try{if(fdb){await sref('').remove();await fdb.ref('lobby/'+code).remove()}}catch(err){}LS.set('mine',null);LS.set('log.'+code,null);location.href=location.pathname});
   setInterval(()=>{if(role==='control'&&tab==='res'&&S.released.some(r=>r.at>Date.now()-1500))renderRes()},1000)}
- return{init,render(){D=dirty?D:fromS();$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
+ return{renderDfb,init,render(){D=dirty?D:fromS();$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
 })();
 
 /* ---------- ROUTER + LINK ---------- */
 function route(){const h=location.hash.slice(1);if(h==='monitor'&&code){location.replace('monitor.html?s='+code);return}role=['control','monitor','results'].includes(h)?h:null;
+ document.documentElement.classList.toggle('dark-dev',role==='monitor'||role==='results');
  if(role&&!code){role=null;history.replaceState(null,'',location.pathname);toast('Start a session or type a code first')}
  $$('.view').forEach(v=>v.hidden=v.id!=='v-'+(role||'home'));
  announce();
@@ -772,7 +835,8 @@ function announce(){if(!fdb||!code)return;lobbyBeat();const r=sref('peers/'+devi
  let had=false;
  sref('state').on('value',s=>{const v=s.val();if(v){had=true;applyState(v)}else if(had){setLink('ended')}else if(role==='control'){const nn=LS.get('newname',null);S.patient=nn&&slug(nn)===code?nn:(code.charAt(0)+code.slice(1).toLowerCase());LS.set('newname',null);publish();lobbyBeat();addLog('Session started · patient '+S.patient)}},e=>{setLink('off');toast('No access to this session')});
  sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||''),kind:String(m.kind||''),at:Number(m.at)||0,shared:!!m.shared}));uploaded=new Set(smedia.map(m=>m.id));mediaLoaded=true;changed();Ctl.onMedia();Mon.res()});
- if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):null;if(txt)addLog(txt)})}
+ sref('dfb').on('value',s=>{DF=EDSIM_DFB.cleanDfb(s.val());if(role==='control'){if(dfLastShock>=0&&DF.shockAt>dfLastShock&&DF.used!=='none'&&Date.now()-DF.shockAt<10000){const k=DF.used;setTimeout(()=>dfApplyAfter(k),2500)}dfLastShock=DF.shockAt;Ctl.renderDfb()}},()=>{});
+ if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):e.type==='dfb'?'Defib: '+String(e.txt||'').replace(/^Defib: /,'').slice(0,120):null;if(txt)addLog(txt)})}
  sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({sameTab:id===deviceId,presence:{role:String(p.role||'')}}));Ctl.peers(PEERS);Mon.res()});
 })();
 }
