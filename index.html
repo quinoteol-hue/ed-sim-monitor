@@ -364,7 +364,7 @@ const CODE_RE=/^[A-Z0-9]{6}$/;
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const qcode=(new URLSearchParams(location.search).get('s')||'').toUpperCase();
 const code=CODE_RE.test(qcode)?qcode:null;
-const deviceId=LS.get('device',null)||(()=>{const d=Math.random().toString(36).slice(2,12);LS.set('device',d);return d})();
+const deviceId=Math.random().toString(36).slice(2,12)+Date.now().toString(36);
 let PEERS=[], mediaLoaded=false, S=DEF(), fdb=null, lib=[], smedia=[], uploaded=new Set(), imgCache={}, imgLoading=new Set(), customP=LS.get('presets',[]), LOG=code?LS.get('log.'+code,[]):[], role=null, link='wait';
 const sref=p=>fdb.ref('sessions/'+code+(p?'/'+p:''));
 const subs=[]; const changed=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
