@@ -202,10 +202,15 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="key" id="mBig" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span id="mBigL">Change Screen</span></button>
     <button class="key cy" id="mRes" type="button" hidden><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span id="mResL">Results</span></button>
     <button class="key" id="mSnd" type="button"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span id="mSndL">Sound on</span></button>
-    <button class="key" id="mFs" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
+    <button class="key" id="mFs" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="mFsL">Full screen</span></button>
     <span class="sp"></span>
-    <a class="key blu" href="./" id="mHome"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4z"/><path d="M9 20h6M12 16v4"/></svg>Main Setup</a>
+    <a class="key blu" href="./" id="mHome" title="Leave the monitor and go to the start page"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4z"/><path d="M9 20h6M12 16v4"/></svg>Main Setup</a>
     <button class="key blu" id="mMain" type="button"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Main Screen</button>
+  </div>
+  <div class="mstart" id="mLeave" hidden>
+    <p style="color:#fff;font-size:22px;font-weight:600">Leave the monitor?</p>
+    <p>This screen will stop showing the patient and go to the start page. The scenario keeps running on the controller, and you can reopen the monitor from the start page.</p>
+    <div style="display:flex;gap:14px"><button type="button" id="mStay" style="background:#3cff6e">Stay on monitor</button><button type="button" id="mGoHome" style="background:#2c333c;color:#fff;border:1px solid #6b747e">Leave</button></div>
   </div>
   <div class="mstart" id="mStart">
     <button id="mGo" type="button">Start monitor</button>
@@ -220,7 +225,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261130203422';
+const APP_V='20261130210242';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -608,7 +613,7 @@ function loop(){
 function goFull(toggle){
   try{
     const d=document;
-    if(toggle&&d.fullscreenElement){d.exitFullscreen().catch(()=>{});return;}
+    if(toggle&&(d.fullscreenElement||d.webkitFullscreenElement)){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
     const el=d.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;
     if(f){const p=f.call(el);if(p&&p.catch)p.catch(()=>{});}
   }catch(e){}
@@ -669,6 +674,11 @@ const AUTOS=[0,1,3,5,10,15];
 $('#mAuto').onclick=()=>{nbpAuto=AUTOS[(AUTOS.indexOf(nbpAuto)+1)%AUTOS.length];LS.set('nbpauto',nbpAuto);tick();mevent('nbpauto',{min:nbpAuto});};
 $('#mSnd').onclick=()=>{localMute=!localMute;ac();audioOn=true;if(localMute)stopCuff();tick();};
 $('#mFs').onclick=()=>goFull(true);
+const fsLabel=()=>{const on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('#mFsL').textContent=on?'Exit full screen':'Full screen';$('#mFs').classList.toggle('on',on)};
+document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);fsLabel();
+$('#mHome').onclick=e=>{e.preventDefault();$('#mLeave').hidden=false};
+$('#mStay').onclick=()=>{$('#mLeave').hidden=true};
+$('#mGoHome').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen()}catch(err){}location.href='./'};
 $('#mBig').onclick=()=>{const i=LAYS.findIndex(x=>x[0]===curLay());layLocal=LAYS[(i+1)%LAYS.length][0];LS.set('layout',layLocal);layout();};
 $('#mOff').onclick=()=>{offUntil=Date.now()<offUntil?0:Date.now()+180000;tick();mevent(offUntil?'pause':'unpause');};
 $('#mStopAll').onclick=()=>{if(nbp.st==='meas')stopNbp();if(nbpAuto){nbpAuto=0;LS.set('nbpauto',0);mevent('nbpauto',{min:0})}tick();};
