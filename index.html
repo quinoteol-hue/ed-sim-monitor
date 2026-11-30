@@ -287,7 +287,7 @@ button{cursor:pointer}
     <div class="toggles" id="cToggles"></div>
     <h3>Observations</h3><div id="cParams"></div>
     <h3>Change over</h3><div id="cRamp" class="seg"></div>
-    <div class="row2"><button id="cNibp" class="btn">Cycle NIBP now</button><label class="chk"><input type="checkbox" id="cBpAuto" checked> Cycle NIBP when BP is sent</label></div>
+    <div class="row2"><button id="cNibp" class="btn">Cycle NIBP now</button><button id="cSil" class="btn ghost">Silence monitor</button><label class="chk"><input type="checkbox" id="cBpAuto" checked> Cycle NIBP when BP is sent</label></div>
     <details class="savep"><summary>Save these settings as a preset</summary><form id="cSaveP"><input id="cPName" maxlength="40" placeholder="Preset name, e.g. DKA"><button class="btn">Save</button></form></details>
   </div>
   <div id="tab-res" class="tab" hidden>
@@ -358,7 +358,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const g=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const RH={sinus:'Sinus',af:'AF',svt:'SVT',vt:'VT',vf:'VF',asystole:'Asystole',pea:'PEA',chb:'CHB'};
+const RH={sinus:'Sinus',af:'AF',flutter:'Flutter',svt:'SVT',vt:'VT',vf:'VF',asystole:'Asystole',pea:'PEA',chb:'CHB',paced:'Paced'};
 const NOPULSE=['vf','asystole','pea'];
 const P=[
  {k:'hr',l:'HR',u:'bpm',min:0,max:250,st:1},
@@ -384,10 +384,10 @@ const PRESETS=[
  {name:'Asystole',rhythm:'asystole',pulse:false,st:false,v:pv(0,70,0,0,0,0.8,36.2)},
  {name:'PEA',rhythm:'pea',pulse:false,st:false,v:pv(48,70,0,0,0,1.4,36.3)},
  {name:'ROSC',rhythm:'sinus',pulse:true,st:true,v:pv(108,94,12,98,60,4.6,36.3)}];
-const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',patient:'SIM PATIENT',pinfo:''});
+const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130193835';
+const APP_V='20261130194728';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -426,7 +426,7 @@ function clean(s){
  const d=DEF(),v={};
  for(const p of P){const n=Number(s.v?.[p.k]);v[p.k]=Number.isFinite(n)?clamp(n,p.min,p.max):d.v[p.k]}
  return {seq:Number(s.seq)||0,v,rhythm:RH[s.rhythm]?s.rhythm:'sinus',pulse:s.pulse!==false,st:!!s.st,ramp:clamp(Number(s.ramp)||0,0,600),
-  alarms:s.alarms!==false,beep:s.beep!==false,
+  alarms:s.alarms!==false,beep:s.beep!==false,ect:!!s.ect,cpr:!!s.cpr,leads:s.leads!==false,probe:s.probe!==false,abp:!!s.abp,co2:!!s.co2,silenceAt:Number(s.silenceAt)||0,
   nibp:{sys:Number(s.nibp?.sys)||0,dia:Number(s.nibp?.dia)||0,at:Number(s.nibp?.at)||0},
   released:Array.isArray(s.released)?s.released.filter(r=>r&&typeof r.id==='string').slice(0,100).map(r=>({id:r.id,at:Number(r.at)||0})):[],
   showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,16):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
@@ -608,7 +608,7 @@ const Ctl=(()=>{
   const pre=[...PRESETS.map((p,i)=>({...p,key:'b'+i})),...customP.map(p=>({...p,key:'c'+p.id,custom:true}))];
   $('#cPresets').innerHTML=pre.map(p=>`<button class="chip" data-p="${esc(p.key)}">${esc(p.name)}${p.custom?`<span class="x" data-del="${esc(p.id)}" aria-label="Delete preset">×</span>`:''}</button>`).join('');
   $('#cRhythm').innerHTML=Object.entries(RH).map(([k,l])=>`<button data-r="${k}" class="${D.rhythm===k?'on':''}">${l}</button>`).join('');
-  $('#cToggles').innerHTML=[['pulse','Pulse',D.pulse],['st','ST elevation',D.st],['alarms','Alarms',S.alarms],['beep','QRS beep',S.beep]].map(([k,l,v])=>`<label class="tg">${l}<input type="checkbox" data-t="${k}" ${v?'checked':''}></label>`).join('');
+  $('#cToggles').innerHTML=[['pulse','Pulse',D.pulse],['st','ST elevation',D.st],['ect','Ectopic beats',S.ect],['cpr','CPR in progress',S.cpr],['co2','Capnography (EtCO₂)',S.co2],['abp','Arterial line',S.abp],['leads','ECG leads on',S.leads],['probe','SpO₂ probe on',S.probe],['alarms','Alarm sound',S.alarms],['beep','QRS beep',S.beep]].map(([k,l,v])=>`<label class="tg">${l}<input type="checkbox" data-t="${k}" ${v?'checked':''}></label>`).join('');
   $('#cParams').innerHTML=P.map(p=>`<div class="prm" data-k="${p.k}"><span class="pl">${p.l} <i>${p.u}</i></span><button class="pm" data-d="-1" aria-label="Decrease ${p.l}">−</button><output>${fmt(p,D.v[p.k])}</output><button class="pm" data-d="1" aria-label="Increase ${p.l}">+</button><input type="range" min="${p.min}" max="${p.max}" step="${p.st}" value="${D.v[p.k]}" aria-label="${p.l}"></div>`).join('');
   $('#cRamp').innerHTML=RAMPS.map(([s,l])=>`<button data-ramp="${s}" class="${D.ramp===s?'on':''}">${l}</button>`).join('');
   mark()}
@@ -631,7 +631,7 @@ const Ctl=(()=>{
   const dv=$('#cDevs');if(dv){const others=peerList.filter(p=>!p.sameTab);dv.innerHTML=others.length?others.map(p=>`<div class="dev"><span>${esc({monitor:'Monitor',results:'Results',control:'Controller',home:'Start page'}[p.presence?.role]||'Device')}</span><span class="dot ok"></span></div>`).join(''):'<p class="empty">No other devices yet.</p>'}}
  function renderDev(){if(!code)return;$('#cCode').textContent=S.patient&&slug(S.patient)===code?S.patient:code;const base=location.origin+location.pathname;$('#cUrl').textContent=base.replace(/^https?:\/\//,'');
   const qr=(el,url)=>{try{const q=qrcode(0,'M');q.addData(url);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.textContent=url}};
-  qr($('#qMon'),base+'?s='+code+'#monitor');qr($('#qRes'),base+'?s='+code+'#results');peers()}
+  qr($('#qMon'),base+'monitor.html?s='+code);qr($('#qRes'),base+'?s='+code+'#results');peers()}
  function tabTo(t){tab=t;$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['vit','res','log','dev'].forEach(x=>$('#tab-'+x).hidden=x!==t);$('.cfoot').hidden=t!=='vit';if(t==='res')renderRes();if(t==='log')renderLog();if(t==='dev')renderDev()}
  async function upload(files){const kind=$('#cKind').value,list=[...files].filter(f=>f.type.startsWith('image/'));let n=0;
   for(const f of list){$('#cUpMsg').textContent=`Adding ${n+1} of ${list.length}…`;
@@ -652,7 +652,7 @@ const Ctl=(()=>{
    const rb=t.closest('[data-r]');if(rb){D.rhythm=rb.dataset.r;D.pulse=!NOPULSE.includes(D.rhythm);renderVit();return}
    const ra=t.closest('[data-ramp]');if(ra){D.ramp=+ra.dataset.ramp;$$('#cRamp button').forEach(b=>b.classList.toggle('on',b===ra));return}});
   vit.addEventListener('change',e=>{const k=e.target.dataset.t;if(!k)return;const v=e.target.checked;
-   if(k==='pulse'||k==='st'){D[k]=v;mark()}else{S[k]=v;publish();addLog((k==='alarms'?'Alarms ':'QRS beep ')+(v?'on':'off'))}});
+   if(k==='pulse'||k==='st'){D[k]=v;mark()}else{S[k]=v;publish();addLog(({ect:'Ectopic beats',cpr:'CPR',co2:'Capnography',abp:'Arterial line',leads:'ECG leads',probe:'SpO₂ probe',alarms:'Alarm sound',beep:'QRS beep'}[k]||k)+(v?' on':' off'))}});
   vit.addEventListener('input',e=>{if(e.target.type!=='range')return;setParam(e.target.closest('.prm').dataset.k,Number(e.target.value))});
   const stepOnce=b=>{const k=b.closest('.prm').dataset.k,p=P.find(q=>q.k===k);setParam(k,D.v[k]+p.st*Number(b.dataset.d))};
   vit.addEventListener('pointerdown',e=>{const b=e.target.closest('.pm');if(!b)return;e.preventDefault();stepOnce(b);clearTimeout(repT);clearInterval(rep);repT=setTimeout(()=>{rep=setInterval(()=>stepOnce(b),70)},380)});
@@ -661,6 +661,7 @@ const Ctl=(()=>{
   const patSave=(k,v,label)=>{v=v.trim();if(k==='patient'&&!v)v='SIM PATIENT';if(k==='bed'&&!v)v='Resus 1';if(S[k]===v)return;S[k]=v;publish();addLog(label+': '+v)};
   $('#cPInfo').addEventListener('change',e=>patSave('pinfo',e.target.value,'Age/sex'));
   $('#cPBed').addEventListener('change',e=>patSave('bed',e.target.value,'Bed'));
+  $('#cSil').addEventListener('click',()=>{S.silenceAt=Date.now();publish();addLog('Monitor alarms silenced (2 min)');toast('Monitor alarms silenced for 2 min')});
   $('#cSend').addEventListener('click',send);
   $('#cLive').addEventListener('change',e=>{if(e.target.checked)send()});
   $('#cNibp').addEventListener('click',()=>{S.nibp={sys:S.v.sys,dia:S.v.dia,at:Date.now()};publish();addLog('NIBP cycled');toast('NIBP cycling on the monitor')});
@@ -694,7 +695,7 @@ const Ctl=(()=>{
 })();
 
 /* ---------- ROUTER + LINK ---------- */
-function route(){const h=location.hash.slice(1);role=['control','monitor','results'].includes(h)?h:null;
+function route(){const h=location.hash.slice(1);if(h==='monitor'&&code){location.replace('monitor.html?s='+code);return}role=['control','monitor','results'].includes(h)?h:null;
  if(role&&!code){role=null;history.replaceState(null,'',location.pathname);toast('Start a session or type a code first')}
  $$('.view').forEach(v=>v.hidden=v.id!=='v-'+(role||'home'));
  announce();
@@ -719,13 +720,13 @@ $('#hStart').addEventListener('click',async e=>{const b=e.currentTarget;b.disabl
 $('#hJoin').addEventListener('click',async e=>{const b=e.target.closest('[data-join]');if(!b)return;e.preventDefault();const c=slug($('#hCode').value);
  if(!CODE_RE.test(c)){toast('Type the patient name shown on the controller');$('#hCode').focus();return}
  try{await fbReady();if(!(await exists(c))){toast('No session called "'+$('#hCode').value.trim()+'" right now');return}}catch(err){toast('Could not check: '+(err.message||'error'));return}
- location.href=location.pathname+'?s='+c+'#'+b.dataset.join});
+ location.href=b.dataset.join==='monitor'?'monitor.html?s='+c:location.pathname+'?s='+c+'#'+b.dataset.join});
 $('#hJoin').addEventListener('submit',e=>e.preventDefault());
 if(code&&role!=='control')LS.set('last',{c:code});
 function renderLobby(o){const now=Date.now(),last=LS.get('last',null)?.c,mine=LS.get('mine',null)?.c;
  const rows=Object.entries(o||{}).filter(([c,v])=>CODE_RE.test(c)&&v&&typeof v.name==='string'&&now-(Number(v.at)||0)<6*3600e3).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
  $('#hLive').hidden=!rows.length;
- $('#hList').innerHTML=rows.map(([c,v])=>`<div class="lrow${c===last||c===mine?' mine':''}"><div><b>${esc(v.name)}</b><small>Started ${hm(Number(v.at)||now)}</small></div><div class="lb"><a class="btn" href="?s=${c}#monitor">Monitor</a><a class="btn" href="?s=${c}#results">Results</a><a class="btn" href="?s=${c}#control">Controller</a></div></div>`).join('')}
+ $('#hList').innerHTML=rows.map(([c,v])=>`<div class="lrow${c===last||c===mine?' mine':''}"><div><b>${esc(v.name)}</b><small>Started ${hm(Number(v.at)||now)}</small></div><div class="lb"><a class="btn" href="monitor.html?s=${c}">Monitor</a><a class="btn" href="?s=${c}#results">Results</a><a class="btn" href="?s=${c}#control">Controller</a></div></div>`).join('')}
 if(hasCfg&&!code)fbReady().then(d=>d.ref('lobby').on('value',s=>renderLobby(s.val()),()=>{})).catch(()=>{});
 /* install as an app */
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
