@@ -31,7 +31,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #monitor{position:fixed;inset:0;background:#0b0d10;color:#fff;font-family:'Barlow Semi Condensed',sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .mtop{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#1b1f25;border-bottom:1px solid #2c323a;font-size:clamp(13px,2vh,18px);min-height:clamp(34px,5.4vh,48px)}
 .bed{background:#2c333c;border-radius:4px;padding:2px 10px;font-weight:600;white-space:nowrap}
-.ptn{color:#e7ebef;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26%;text-transform:uppercase}
+.ptn{color:#e7ebef;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26%}
 .alarm,.inop{display:flex;align-items:center;border-radius:3px;font-weight:600;font-size:clamp(14px,2.4vh,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;height:clamp(26px,4.2vh,38px)}
 .alarm{flex:1.4}.inop{flex:1}
 .alarm.r{background:#e0001b;color:#fff;animation:blink 1s steps(2) infinite}
@@ -59,7 +59,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wl{position:absolute;left:8px;top:3px;font-size:clamp(12px,1.9vh,17px);font-weight:600;z-index:1;pointer-events:none;white-space:nowrap}
 .wl small{font-weight:400;opacity:.8;margin-left:8px}
 .wl.lead{pointer-events:auto;cursor:pointer;border:1px solid rgba(60,255,110,.45);border-radius:4px;padding:0 6px;background:rgba(0,0,0,.55)}
-.leadpop{position:absolute;left:8px;top:30px;z-index:8;display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));gap:4px;background:#1b1f25;border:1px solid #3cff6e;border-radius:6px;padding:6px}
+.leadpop{position:absolute;left:8px;top:30px;z-index:8;display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));align-items:center;gap:4px;background:#1b1f25;border:1px solid #3cff6e;border-radius:6px;padding:6px}
 .leadpop button{min-height:40px;background:#2c333c;border:1px solid #4b535d;border-radius:4px;color:#3cff6e;font:600 clamp(14px,2vh,18px) 'Barlow Semi Condensed',sans-serif}
 .leadpop button.on{background:#3cff6e;color:#000}
 .wl em{font-style:normal;margin-left:10px;padding:0 6px;border-radius:3px;background:#00b5e2;color:#000}
@@ -100,6 +100,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .key.blu{background:linear-gradient(#2a8fe0,#1666b3);border-color:#3a9ef0}
 .key.cy{background:linear-gradient(#1fb6c9,#0e7f8f);border-color:#3ee6f0}
 .key.on{box-shadow:inset 0 0 0 2px #ff4a4a}
+.mbot{background:#c9cdd2!important;border-top:2px solid #9aa1a8!important;gap:3px!important;padding:4px 6px!important}
+.key{background:linear-gradient(#f4f5f6,#c7cbd0);border-color:#8e959c;color:#1d232a}
+.key.yel{background:linear-gradient(#fff07a,#f2d200);color:#1a1400;border-color:#c9ad00}
+.key.blu{background:linear-gradient(#3d7fe6,#1d4fb0);border-color:#16408f;color:#fff}
+.key.cy{background:linear-gradient(#5fe3f0,#1fb6c9);color:#00262b;border-color:#13a0b1}
+.trend{position:absolute;top:0;left:0;bottom:0;right:31%;z-index:6;background:#0b0d10;border-right:1px solid #333;display:flex;flex-direction:column}
+.trend header{display:flex;align-items:center;gap:10px;padding:5px 10px;background:#1b1f25;font-size:clamp(15px,2.3vh,21px);font-weight:600}
+.trend header span{flex:1}.trend header button{background:#2c333c;border:1px solid #4b535d;border-radius:5px;padding:3px 12px}
+.trend .tw{overflow:auto;flex:1}
+.trend table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:clamp(14px,2.3vh,20px)}
+.trend th{position:sticky;top:0;background:#14181d;color:#9aa3ad;font-weight:500;text-align:right;padding:4px 10px}
+.trend td{text-align:right;padding:3px 10px;border-top:1px solid #1d2228}.trend td:first-child,.trend th:first-child{text-align:left;color:#cfd5dc}
+.trend .h{color:#3cff6e}.trend .s{color:#3ee6f0}.trend .n{color:#ff4a4a}.trend .r{color:#ffe14a}
+#monitor.big .trend{right:0}
+.alarm.off{background:#2c333c;color:#ffd400;border:1px solid #ffd400}
+.wave.ecgw{cursor:pointer}
 .mbot .sp{flex:1}
 .mstart{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
 .mstart button{background:#3cff6e;color:#000;border:0;border-radius:999px;padding:16px 34px;font:700 24px 'Barlow Semi Condensed',sans-serif}
@@ -169,6 +185,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div class="nb" id="bNBP"><div class="nl c-nbp"><span>NBP</span><small>mmHg</small></div><div class="lim c-nbp" id="nNBPt"></div><div class="nvw"><div class="nv xs c-nbp" id="nNBP">-?-</div><div class="sub c-nbp" id="nNBPm">&nbsp;</div></div></div>
       <div class="nb" id="bCO2"><div class="nl c-co2"><span>EtCO₂</span><small>kPa</small></div><div class="lim c-co2">6.5<br>3.5</div><div class="nvw"><div class="nv c-co2" id="nCO2">--</div><div class="sub c-co2">awRR <span id="nRR2">--</span></div></div></div>
     </div>
+    <div class="trend" id="mTrendP" hidden><header><span>Vitals Trend</span><button type="button" id="mTrendX">Close ✕</button></header><div class="tw"><table><thead><tr><th>Time</th><th>HR</th><th>SpO₂</th><th>NBP</th><th>RR</th><th>EtCO₂</th></tr></thead><tbody id="mTrendB"></tbody></table></div></div>
     <div class="mshow" id="mShow" hidden>
       <div class="mshowH"><b id="mShowK"></b><span id="mShowN"></span><button type="button" id="mShowX">Back to waveforms ✕</button></div>
       <div class="mshowB"><img id="mShowI" alt=""></div>
@@ -177,14 +194,18 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
   <div class="mbot">
     <button class="key yel" id="mSil" type="button"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 10-4.5M18 11v5l1.5 2H6"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg><span id="mSilL">Silence</span></button>
-    <button class="key" id="mNBP" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 13l3-3M12 3v3"/></svg><span id="mNBPL">Start NBP</span></button>
+    <button class="key yel" id="mOff" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span id="mOffL">Alarms Off</span></button>
+    <button class="key" id="mNBP" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 13l3-3M12 3v3"/></svg><span id="mNBPL">Start/ Stop</span></button>
+    <button class="key" id="mStopAll" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>Stop All</button>
     <button class="key" id="mAuto" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span id="mAutoL">NBP Auto Off</span></button>
-    <button class="key" id="mSnd" type="button"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span id="mSndL">Sound on</span></button>
-    <button class="key" id="mBig" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span id="mBigL">Standard</span></button>
+    <button class="key" id="mTrend" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>Vitals Trend</button>
+    <button class="key" id="mBig" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span id="mBigL">Change Screen</span></button>
     <button class="key cy" id="mRes" type="button" hidden><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span id="mResL">Results</span></button>
+    <button class="key" id="mSnd" type="button"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span id="mSndL">Sound on</span></button>
     <button class="key" id="mFs" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
     <span class="sp"></span>
-    <a class="key blu" href="./" id="mHome"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Main menu</a>
+    <a class="key blu" href="./" id="mHome"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4z"/><path d="M9 20h6M12 16v4"/></svg>Main Setup</a>
+    <button class="key blu" id="mMain" type="button"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Main Screen</button>
   </div>
   <div class="mstart" id="mStart">
     <button id="mGo" type="button">Start monitor</button>
@@ -199,7 +220,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261130195238';
+const APP_V='20261130201748';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -228,7 +249,7 @@ function adapt(s){
   r.st=s.st?3:0;r.pulse=s.pulse!==false;r.ect=!!s.ect;r.cpr=!!s.cpr;r.leads=s.leads!==false;r.probe=s.probe!==false;r.abp=!!s.abp;r.co2=!!s.co2;
   r.nbpAt=num(s.nibp&&s.nibp.at,0);r.trans=clamp(num(s.ramp,0),0,600);r.sound=s.alarms!==false;r.qrs=s.beep!==false;r.silenceAt=num(s.silenceAt,0);
   r.bed=typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1';
-  r.pt=(typeof s.patient==='string'?s.patient.slice(0,16):'')+(typeof s.pinfo==='string'&&s.pinfo?' · '+s.pinfo.slice(0,30):'');
+  const pn=typeof s.patient==='string'?s.patient.trim().slice(0,16):'',pp=pn.split(/\s+/);r.pt=(pp.length>1?pp.slice(1).join(' ')+', '+pp[0]:pn)+(typeof s.pinfo==='string'&&s.pinfo?' · '+s.pinfo.slice(0,30):'');
   return r;
 }
 let RAW=null;               // last raw session state (for results)
@@ -238,6 +259,7 @@ let smedia=[],imgCache={},imgLoading=new Set(),PEERS=[],mediaLoaded=false,fdb=nu
    MONITOR
    ================================================================= */
 let T={...DEF},anim={},beats=[],lastQ=0,audioOn=false,localMute=false,silUntil=0,curAl=[],alIdx=0,lastRed=0,lastYel=0,AC=null;
+let offUntil=0,TR=LS.get('trend.'+code,[])||[],lastTr=0;
 let nbp={st:'none',sys:0,dia:0,map:0,at:0,start:0,hist:[]},nbpAuto=LS.get('nbpauto',0),cuffSnd=null;
 const now=()=>performance.now()/1000;
 function cur(k){const a=anim[k];if(!a)return T[k];const p=a.d<=0?1:Math.min(1,(performance.now()-a.t0)/a.d);if(p>=1){delete anim[k];return T[k];}return a.f+(a.to-a.f)*p;}
@@ -274,6 +296,7 @@ const LG={I:{p:.6,q:.5,r:.7,s:.6,t:.6,st:-.5,w:.6},II:{p:1,q:1,r:1,s:1,t:1,st:1,
  aVR:{p:-.8,q:0,r:-.75,s:-.3,t:-.8,st:-.6,w:-.8},aVL:{p:.25,q:.5,r:.4,s:.8,t:.25,st:-1,w:.4},aVF:{p:.75,q:1,r:.8,s:1,t:.75,st:1.1,w:.8},
  V1:{p:.5,q:0,r:.25,s:3,t:-.35,st:-.3,w:-.8},V2:{p:.5,q:0,r:.45,s:3.2,t:1.1,st:-.4,w:-.6},V3:{p:.5,q:.2,r:.8,s:2.4,t:1.1,st:-.2,w:.3},
  V4:{p:.5,q:.5,r:1.3,s:1.8,t:1.1,st:0,w:.8},V5:{p:.5,q:.8,r:1.2,s:1,t:.9,st:.2,w:1},V6:{p:.5,q:.8,r:1,s:.6,t:.7,st:.3,w:1}};
+let ecgSize=[0.5,1,2].includes(LS.get('ecgsize',1))?LS.get('ecgsize',1):1;
 let lead=LEADS.includes(LS.get('lead','II'))?LS.get('lead','II'):'II';
 function ecgV(t){
   const G=LG[lead]||LG.II;
@@ -333,7 +356,7 @@ function co2V(t,ch,dt){
 function respV(t,ch,dt){const rr=cur('rr');if(rr<1)return (Math.random()-0.5)*0.03;ch.ph=(ch.ph+dt*rr/60)%1;return Math.sin(TAU*ch.ph);}
 const co2Max=()=>cur('etco2')>6.4?(cur('etco2')>8?12:10):8;
 const CH=[
- {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:ecgV,range:()=>[-1.05,1.35],on:()=>true,inop:()=>T.leads?'':'LEADS OFF'},
+ {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:t=>ecgV(t)*ecgSize,range:()=>[-1.05,1.35],on:()=>true,inop:()=>T.leads?'':'LEADS OFF'},
  {id:'pleth',label:'Pleth',color:'#3ee6f0',secs:5,fn:plethV,range:()=>[-0.08,1.25],on:()=>true,inop:()=>T.probe?(pulseOK()?'':'NO PULSE'):'NO SENSOR'},
  {id:'abp',label:'ABP',det:'mmHg',lines:()=>{const m=cur('sys')>150?200:160;return [m,m===200?100:80,0]},color:'#ff4a4a',secs:5,fn:abpV,range:()=>{const m=cur('sys')>150?200:160;return [0,m]},on:()=>T.abp,inop:()=>''},
  {id:'co2',label:'CO₂',det:'kPa',lines:()=>[co2Max(),co2Max()/2,0],color:'#ffe14a',secs:12,fn:co2V,range:()=>[-0.25,co2Max()],on:()=>T.co2,inop:()=>''},
@@ -349,13 +372,13 @@ function buildWaves(){
     c.ro=new ResizeObserver(()=>setupCanvas(c));c.ro.observe(c.el);
   }
   slot('ecg',0,'#bHR');slot('pleth',0,'#bSP');slot('abp',0,'#bABP');slot('co2',0,'#bCO2');slot('resp',0,'#bRR');$('#nbpL').append($('#bNBP'));
-  const el=$('#w-ecg .wl');el.classList.add('lead');el.id='ecgLab';el.title='Tap to change ECG lead';el.addEventListener('click',leadPop);setLeadLabel();
+  const el=$('#w-ecg .wl');el.classList.add('lead');el.id='ecgLab';el.title='Tap to change ECG lead';$('#w-ecg').classList.add('ecgw');$('#w-ecg').addEventListener('click',leadPop);setLeadLabel();
 }
-function setLeadLabel(){const l=$('#ecgLab');if(l)l.firstChild.textContent=lead;}
+function setLeadLabel(){const l=$('#ecgLab');if(l){l.firstChild.textContent=lead;l.querySelector('small').textContent='x'+ecgSize}}
 function leadPop(e){e.stopPropagation();let p=$('#leadPop');if(p){p.remove();return}
   p=document.createElement('div');p.className='leadpop';p.id='leadPop';
-  p.innerHTML=LEADS.map(x=>`<button type="button" data-l="${x}" class="${x===lead?'on':''}">${x}</button>`).join('');
-  p.addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(!b)return;lead=b.dataset.l;LS.set('lead',lead);setLeadLabel();p.remove();mevent('lead',{l:lead})});
+  p.innerHTML=LEADS.map(x=>`<button type="button" data-l="${x}" class="${x===lead?'on':''}">${x}</button>`).join('')+[0.5,1,2].map(z=>`<button type="button" data-z="${z}" class="${z===ecgSize?'on':''}">Size x${z}</button>`).join('');
+  p.addEventListener('click',ev=>{ev.stopPropagation();const z=ev.target.closest('[data-z]');if(z){ecgSize=+z.dataset.z;LS.set('ecgsize',ecgSize);setLeadLabel();p.remove();return}const b=ev.target.closest('[data-l]');if(!b)return;lead=b.dataset.l;LS.set('lead',lead);setLeadLabel();p.remove();mevent('lead',{l:lead})});
   $('#w-ecg').append(p);setTimeout(()=>document.addEventListener('click',function cl(){const q=$('#leadPop');if(q)q.remove();document.removeEventListener('click',cl)}),0)}
 function setupCanvas(c){
   const r=c.el.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
@@ -367,7 +390,7 @@ function drawCh(c,tn){
   const W=c.W,H=c.H,ctx=c.ctx,pps=W/c.secs,dt=1/pps,gap=Math.round(16*c.dpr),pad=H*0.1;
   if(tn-c.t>1){c.t=tn-dt;c.ly=null;}
   const [mn,mx]=c.range();
-  ctx.lineWidth=2*c.dpr;ctx.strokeStyle=c.color;ctx.lineJoin='round';
+  ctx.lineWidth=1.6*c.dpr;ctx.strokeStyle=c.color;ctx.lineJoin='round';
   ctx.beginPath();if(c.ly!=null)ctx.moveTo(c.x,c.ly);
   while(c.t+dt<=tn){
     c.t+=dt;
@@ -400,10 +423,10 @@ let layLocal=LS.get('layout',null);
 const LAYS=[['std','Standard'],['big','Big numbers']];
 const curLay=()=>layLocal==='big'?'big':'std';
 function layout(){
-  const ly=curLay(),m=$('#monitor');m.classList.toggle('big',ly==='big');m.classList.toggle('classic',ly==='classic');$('#mBigL').textContent=(LAYS.find(x=>x[0]===ly)||LAYS[0])[1];
+  const ly=curLay(),m=$('#monitor');m.classList.toggle('big',ly==='big');m.classList.toggle('classic',ly==='classic');$('#mBigL').textContent=ly==='big'?'Waveforms':'Big Numerics';
   for(const c of CH){c.row.hidden=!c.on();}
   $('#bRR').hidden=T.co2;
-  $('#r-nbp').hidden=!!T.abp;
+  $('#r-nbp').hidden=false;
   $('#bABP').hidden=!T.abp;
   $('#bCO2').hidden=!T.co2;
   $('#rrL').textContent=T.co2?'awRR':'RR';
@@ -462,9 +485,11 @@ function finishNbp(silent){
   const j=()=>Math.round((Math.random()-0.5)*6);
   if(!silent&&soundOK())tone(880,.09,0,.12,'sine');
   nbp.sys=Math.round(cur('sys'))+j();nbp.dia=Math.round(cur('dia'))+j();nbp.map=Math.round(nbp.dia+(nbp.sys-nbp.dia)/3);nbp.at=Date.now();nbp.st='ok';
-  nbp.hist.unshift(hm(nbp.at)+'  '+nbp.sys+'/'+nbp.dia+' ('+nbp.map+')');nbp.hist=nbp.hist.slice(0,5);
+  nbp.hist.unshift(hm(nbp.at)+'  '+nbp.sys+'/'+nbp.dia+' ('+nbp.map+')');trendRow(nbp.sys+'/'+nbp.dia+' ('+nbp.map+')');nbp.hist=nbp.hist.slice(0,5);
   const h=$('#nbpHist');h.textContent='';const b=document.createElement('b');b.textContent='NBP history';h.append(b);for(const x of nbp.hist){const sp=document.createElement('span');sp.textContent=x;h.append(sp);}
 }
+function trendRow(nb){if(!T.ts)return;const pk=pulseOK();TR.unshift({t:Date.now(),hr:T.rhythm==='vf'?'---':T.rhythm==='asys'?'0':String(Math.round(measHR())),sp:T.probe&&pk?String(Math.round(cur('spo2'))):'-?-',nbp:nb||'',rr:String(Math.round(cur('rr'))),co:T.co2?cur('etco2').toFixed(1):''});TR=TR.slice(0,120);if(code)LS.set('trend.'+code,TR);if(!$('#mTrendP').hidden)renderTrend()}
+function renderTrend(){$('#mTrendB').innerHTML=TR.length?TR.map(r=>`<tr><td>${hm(r.t)}</td><td class="h">${esc(r.hr)}</td><td class="s">${esc(r.sp)}</td><td class="n">${esc(r.nbp)}</td><td class="r">${esc(r.rr)}</td><td class="r">${esc(r.co)}</td></tr>`).join(''):'<tr><td colspan="6">No data yet. A row is added every minute and at each NBP.</td></tr>'}
 function measHR(){
   const tn=now(),past=beats.filter(b=>b.t<=tn&&b.k!=='x');
   if(past.length<3) return cur('hr');
@@ -513,14 +538,14 @@ function tick(){
   else if(nbp.st==='fail'){$('#nNBP').textContent='-?-';$('#nNBPm').textContent='Measurement failed';}
   else if(nbp.st==='none'){$('#nNBP').textContent='-?-';$('#nNBPm').textContent=' ';$('#nNBPt').textContent=nbpAuto?'Auto '+nbpAuto+'′':'';}
   if(nbpAuto&&nbp.st!=='meas'&&Date.now()-(nbp.at||nbp.start||0)>=nbpAuto*60000&&audioOn)startNbp('auto');
-  $('#mNBPL').textContent=nbp.st==='meas'?'Stop NBP':'Start NBP';$('#mNBP').classList.toggle('on',nbp.st==='meas');
+  $('#mNBPL').textContent='Start/ Stop';$('#mNBP').classList.toggle('on',nbp.st==='meas');
   $('#mAutoL').textContent='NBP Auto '+(nbpAuto?nbpAuto+' min':'Off');$('#mAuto').classList.toggle('on',!!nbpAuto);
   // CO2 / RR
   const rr=cur('rr');
   $('#nCO2').textContent=rr<1&&!T.cpr?'0.0':cur('etco2').toFixed(1);
   $('#nRR').textContent=String(Math.round(rr));$('#nRR2').textContent=String(Math.round(rr));
   // alarms
-  curAl=T.ts?alarms():[];
+  curAl=T.ts&&Date.now()>=offUntil?alarms():[];
   const box=$('#mAlarm');
   for(const id of ['HR','SP','ABP','NBP','CO2','RR']) $('#b'+id).classList.remove('ar','ay');
   const map={hr:'HR',sp:'SP',abp:'ABP',nbp:'NBP',co2:'CO2',rr:'RR'};
@@ -528,18 +553,21 @@ function tick(){
   const al=curAl.filter(a=>a[0]!=='i'),ino=curAl.filter(a=>a[0]==='i');
   alIdx++;
   const ib=$('#mInop');ib.hidden=!ino.length;if(ino.length)ib.textContent=ino[Math.floor(alIdx/4)%ino.length][1];
-  const left=Math.ceil((silUntil-Date.now())/1000);
+  const left=Math.ceil((silUntil-Date.now())/1000),offL=Math.ceil((offUntil-Date.now())/1000);
   if(ended){box.className='alarm p';box.textContent='Session ended';}
   else if(T.ts===0){box.className='alarm p';box.textContent=code?(linked?'Waiting for controller':'Connecting…'):'No session chosen';}
+  else if(offL>0){box.className='alarm off';box.textContent=`Alarms Off  ${Math.floor(offL/60)}:${String(offL%60).padStart(2,'0')}`;}
   else if(!al.length){box.className='alarm p';box.textContent=left>0?'Alarms paused':'';}
   else{
     const a=al[Math.floor(alIdx/4)%al.length];
     box.className='alarm '+a[0];
     box.textContent=a[1]+(left>0?`  ·  paused ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'');
   }
+  $('#mOffL').textContent=offL>0?'Alarms On':'Alarms Off';$('#mOff').classList.toggle('on',offL>0);
   $('#mSilL').textContent=left>0?'Silenced '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Silence';
   $('#mDot').classList.toggle('ok',linked&&T.ts>0);
   $('#mSndL').textContent=localMute?'Sound off':'Sound on';$('#mSnd').classList.toggle('on',localMute);
+  if(T.ts&&Date.now()-lastTr>=60000){lastTr=Date.now();trendRow('')}
   resRender();
 }
 function ac(){
@@ -642,6 +670,11 @@ $('#mAuto').onclick=()=>{nbpAuto=AUTOS[(AUTOS.indexOf(nbpAuto)+1)%AUTOS.length];
 $('#mSnd').onclick=()=>{localMute=!localMute;ac();audioOn=true;if(localMute)stopCuff();tick();};
 $('#mFs').onclick=()=>goFull(true);
 $('#mBig').onclick=()=>{const i=LAYS.findIndex(x=>x[0]===curLay());layLocal=LAYS[(i+1)%LAYS.length][0];LS.set('layout',layLocal);layout();};
+$('#mOff').onclick=()=>{offUntil=Date.now()<offUntil?0:Date.now()+180000;tick();mevent(offUntil?'pause':'unpause');};
+$('#mStopAll').onclick=()=>{if(nbp.st==='meas')stopNbp();if(nbpAuto){nbpAuto=0;LS.set('nbpauto',0);mevent('nbpauto',{min:0})}tick();};
+$('#mTrend').onclick=()=>{const p=$('#mTrendP');p.hidden=!p.hidden;if(!p.hidden)renderTrend();};
+$('#mTrendX').onclick=()=>{$('#mTrendP').hidden=true;};
+$('#mMain').onclick=()=>{layLocal='std';LS.set('layout','std');resOpen=false;$('#mTrendP').hidden=true;const q=$('#leadPop');if(q)q.remove();layout();};
 $('#mRes').onclick=()=>{resOpen=!resOpen;resRender();};
 $('#mShowX').onclick=()=>{resOpen=false;resRender();};
 $('#mThumbs').onclick=e=>{const b=e.target.closest('[data-id]');if(b){sel=b.dataset.id;resRender()}};
