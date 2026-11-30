@@ -267,7 +267,7 @@ html.dark-dev,html.dark-dev body{background:#000}
   <p class="lede">Three screens, one scenario. Your phone runs the obs and releases results. A tablet is the bedside monitor, and a computer or TV is the results screen. Several groups can run their own sessions at the same time.</p>
   <p class="cfgwarn" id="hCfg" hidden>Not set up yet: the Firebase settings are missing, so devices can't link.</p>
   <div class="inst" id="hInst" hidden><div><b>Install the app</b><span id="hInstTxt">Put ED Sim Monitor on this device's home screen so it opens like an app.</span></div><button class="btn pri" id="hInstBtn" type="button">Install</button></div>
-  <div class="sbox live" id="hLive" hidden><h2>Sessions running now</h2><p>Tap what this device should be. No code or QR needed.</p><div id="hList"></div></div>
+  <div class="sbox live" id="hLive"><h2>Sessions running now</h2><p>Tap what this device should be. No code or QR needed.</p><div id="hList"><p class="empty">Looking for sessions…</p></div><button class="btn ghost sm" id="hRefresh" type="button">Refresh</button></div>
   <div class="sess">
     <div class="sbox"><h2>Run a scenario</h2><p>Start on the phone you'll control from. The session is named after the patient. Other devices then see it in "Sessions running now".</p><input id="hNewName" class="hname" maxlength="16" placeholder="Patient name (optional)" autocomplete="off" aria-label="Patient name for the new session"><button class="btn pri big" id="hStart" type="button">Start a new session</button><p class="note" id="hMine" hidden></p></div>
     <div class="sbox"><h2>Join a session</h2><p>Type the patient's name shown on the controller, then choose what this device is.</p><form id="hJoin" autocomplete="off"><input id="hCode" maxlength="20" placeholder="Patient name" autocapitalize="characters" spellcheck="false" aria-label="Patient name"><div class="jbtns"><button class="btn" data-join="monitor">Monitor</button><button class="btn" data-join="results">Results</button><button class="btn" data-join="control">Controller</button></div></form></div>
@@ -297,7 +297,7 @@ html.dark-dev,html.dark-dev body{background:#000}
 
 <!-- CONTROLLER -->
 <section id="v-control" class="view ctl" hidden>
-  <header class="ctop"><a href="#" class="back" aria-label="Back to start">‹</a><strong>Controller</strong><span class="cchip" id="cChip"></span><div class="peers" id="cPeers"></div></header>
+  <header class="ctop"><a href="./" class="back" aria-label="Back to start">‹</a><strong>Controller</strong><span class="cchip" id="cChip"></span><div class="peers" id="cPeers"></div></header>
   <nav class="tabs"><button data-tab="vit" class="on">Vitals</button><button data-tab="dfb">Defib</button><button data-tab="res">Results</button><button data-tab="log">Log</button><button data-tab="dev">Devices</button></nav>
   <div id="tab-vit" class="tab">
     <h3>Patient</h3>
@@ -411,7 +411,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130222000';
+const APP_V='20261130221516';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -796,12 +796,16 @@ $('#hJoin').addEventListener('submit',e=>e.preventDefault());
 if(code&&role!=='control')LS.set('last',{c:code});
 function renderLobby(o){const now=Date.now(),last=LS.get('last',null)?.c,mine=LS.get('mine',null)?.c;
  const rows=Object.entries(o||{}).filter(([c,v])=>CODE_RE.test(c)&&v&&typeof v.name==='string'&&now-(Number(v.at)||0)<6*3600e3).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
- $('#hLive').hidden=!rows.length;
+ if(!rows.length){$('#hList').innerHTML='<p class="empty">No sessions running right now. Start one on the controller phone and it appears here straight away.</p>';return}
  $('#hList').innerHTML=rows.map(([c,v])=>`<div class="lrow${c===last||c===mine?' mine':''}"><div><b>${esc(v.name)}</b><small>Started ${hm(Number(v.at)||now)}</small></div><div class="lb"><a class="btn" href="monitor.html?s=${c}">Monitor</a><a class="btn" href="?s=${c}#results">Results</a><a class="btn" href="?s=${c}#control">Controller</a><button class="btn danger" type="button" data-delsess="${c}" title="Delete this session">Delete</button></div></div>`).join('')}
 $('#hList').addEventListener('click',async e=>{const b=e.target.closest('[data-delsess]');if(!b)return;const c=b.dataset.delsess;
  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Delete'}},3000);return}
  try{await fbReady();await fdb.ref('sessions/'+c).remove();await fdb.ref('lobby/'+c).remove();toast('Session deleted')}catch(err){toast('Could not delete')}});
-if(hasCfg&&!code)fbReady().then(d=>d.ref('lobby').on('value',s=>renderLobby(s.val()),()=>{})).catch(()=>{});
+let lobbyOn=false;
+function loadLobby(){if(!hasCfg){$('#hList').innerHTML='<p class="empty">Not set up yet.</p>';return}
+ fbReady().then(d=>{if(lobbyOn){d.ref('lobby').once('value').then(s=>renderLobby(s.val()));return}lobbyOn=true;d.ref('lobby').on('value',s=>renderLobby(s.val()),()=>{$('#hList').innerHTML='<p class="empty">Could not load sessions. Check the internet connection and tap Refresh.</p>'})})
+ .catch(()=>{$('#hList').innerHTML='<p class="empty">Could not connect. Check the internet connection and tap Refresh.</p>'})}
+loadLobby();$('#hRefresh').addEventListener('click',loadLobby);
 /* install as an app */
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 {const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let ev=null;
