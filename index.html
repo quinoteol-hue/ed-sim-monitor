@@ -387,7 +387,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130194728';
+const APP_V='20261130195238';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}

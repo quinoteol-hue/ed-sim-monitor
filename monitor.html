@@ -49,12 +49,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cell{display:flex;overflow:hidden;min-height:0;min-width:0;border-left:1px solid #171a1f}
 .cell>.nb{flex:1}
 .wrow.nbprow{flex-grow:.7}
-.nbph{overflow:hidden;min-height:0;display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;align-items:baseline;gap:4px 22px;padding:6px 12px;color:#ff4a4a;font-size:clamp(12px,1.9vh,17px);font-variant-numeric:tabular-nums;opacity:.9}
+.nbpL{display:flex;min-height:0;overflow:hidden}.nbpL>.nb{flex:1}
+#nbpL .nv{font-size:clamp(34px,8.5vh,100px)}#nbpL .sub{font-size:clamp(15px,2.8vh,28px)}#nbpL .lim{font-size:clamp(12px,1.9vh,17px);white-space:pre-line}
+.nbph{overflow:auto;min-height:0;display:flex;flex-direction:column;align-content:flex-start;gap:2px;padding:6px 12px;color:#ff4a4a;font-size:clamp(12px,1.8vh,16px);font-variant-numeric:tabular-nums}
+#monitor.big #r-nbp .cell{order:1}
 .nbph b{font-weight:600;width:100%}
-.nbph span{white-space:nowrap}.nbph span:first-of-type{font-size:1.25em;font-weight:600}
+.nbph span{white-space:nowrap;opacity:.8}.nbph span:first-of-type{font-weight:600;opacity:1}
 .wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wl{position:absolute;left:8px;top:3px;font-size:clamp(12px,1.9vh,17px);font-weight:600;z-index:1;pointer-events:none;white-space:nowrap}
 .wl small{font-weight:400;opacity:.8;margin-left:8px}
+.wl.lead{pointer-events:auto;cursor:pointer;border:1px solid rgba(60,255,110,.45);border-radius:4px;padding:0 6px;background:rgba(0,0,0,.55)}
+.leadpop{position:absolute;left:8px;top:30px;z-index:8;display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));gap:4px;background:#1b1f25;border:1px solid #3cff6e;border-radius:6px;padding:6px}
+.leadpop button{min-height:40px;background:#2c333c;border:1px solid #4b535d;border-radius:4px;color:#3cff6e;font:600 clamp(14px,2vh,18px) 'Barlow Semi Condensed',sans-serif}
+.leadpop button.on{background:#3cff6e;color:#000}
 .wl em{font-style:normal;margin-left:10px;padding:0 6px;border-radius:3px;background:#00b5e2;color:#000}
 .wsc{position:absolute;inset:0;pointer-events:none}
 .wsc i{position:absolute;left:0;right:6px;border-top:1px dashed currentColor;opacity:.4}
@@ -192,7 +199,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261130194728';
+const APP_V='20261130195238';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -262,27 +269,34 @@ function genBeats(upTo){
 function near(t,a,b){const o=[];for(let i=beats.length-1;i>=0;i--){const x=beats[i];if(x.t<t-a)break;if(x.t<=t+b)o.push(x);}return o;}
 const cprW=t=>Math.pow(Math.sin(Math.PI*((t*1.85)%1)),2);
 
+const LEADS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
+const LG={I:{p:.6,q:.5,r:.7,s:.6,t:.6,st:-.5,w:.6},II:{p:1,q:1,r:1,s:1,t:1,st:1,w:1},III:{p:.4,q:1.2,r:.5,s:1.2,t:.35,st:1.2,w:.5},
+ aVR:{p:-.8,q:0,r:-.75,s:-.3,t:-.8,st:-.6,w:-.8},aVL:{p:.25,q:.5,r:.4,s:.8,t:.25,st:-1,w:.4},aVF:{p:.75,q:1,r:.8,s:1,t:.75,st:1.1,w:.8},
+ V1:{p:.5,q:0,r:.25,s:3,t:-.35,st:-.3,w:-.8},V2:{p:.5,q:0,r:.45,s:3.2,t:1.1,st:-.4,w:-.6},V3:{p:.5,q:.2,r:.8,s:2.4,t:1.1,st:-.2,w:.3},
+ V4:{p:.5,q:.5,r:1.3,s:1.8,t:1.1,st:0,w:.8},V5:{p:.5,q:.8,r:1.2,s:1,t:.9,st:.2,w:1},V6:{p:.5,q:.8,r:1,s:.6,t:.7,st:.3,w:1}};
+let lead=LEADS.includes(LS.get('lead','II'))?LS.get('lead','II'):'II';
 function ecgV(t){
+  const G=LG[lead]||LG.II;
   if(!T.leads) return 0;
   const r=T.rhythm;
   let v=0.015*Math.sin(TAU*0.23*t)+(Math.random()-0.5)*0.012;
   if(r==='vf'){
-    v+=0.4*(Math.sin(TAU*4.7*t)+0.6*Math.sin(TAU*6.3*t+Math.sin(t*1.3))+0.35*Math.sin(TAU*2.6*t+1))*(0.65+0.35*Math.sin(TAU*0.21*t));
+    v+=(0.6+0.4*Math.abs(G.w))*0.4*(Math.sin(TAU*4.7*t)+0.6*Math.sin(TAU*6.3*t+Math.sin(t*1.3))+0.35*Math.sin(TAU*2.6*t+1))*(0.65+0.35*Math.sin(TAU*0.21*t));
   }else if(r!=='asys'){
-    if(r==='af') v+=0.035*(Math.sin(TAU*5.8*t)+0.7*Math.sin(TAU*7.9*t+2)+0.5*Math.sin(TAU*4.3*t));
-    if(r==='flutter'){const ph=(t*5)%1;v+=-0.17*(ph<0.75?ph/0.75:(1-ph)/0.25)+0.08;}
-    if(r==='chb'){const k=Math.round(t/0.8);v+=g(t,k*0.8,0.13,0.022);}
+    if(r==='af') v+=(Math.abs(G.p)+0.3)*0.035*(Math.sin(TAU*5.8*t)+0.7*Math.sin(TAU*7.9*t+2)+0.5*Math.sin(TAU*4.3*t));
+    if(r==='flutter'){const ph=(t*5)%1;v+=G.p*(-0.17*(ph<0.75?ph/0.75:(1-ph)/0.25)+0.08);}
+    if(r==='chb'){const k=Math.round(t/0.8);v+=G.p*g(t,k*0.8,0.13,0.022);}
     const st=cur('st')*0.1;
     for(const b of near(t,1.3,0.3)){
       const u=t-b.t,base=b.base||0.8,qt=Math.min(0.46,0.39*Math.sqrt(base));
       if(b.k==='n'){
-        if(b.p) v+=g(u,-0.15,0.13,0.022);
-        v+=g(u,-0.028,-0.09,0.009)+g(u,0,1.0,0.011)+g(u,0.03,-0.24,0.011)+g(u,qt*0.78,0.27,0.045*Math.sqrt(base));
-        if(st) v+=st*sg((u-0.045)/0.006)*(1-sg((u-qt*0.82)/0.03));
-      }else if(b.k==='v') v+=g(u,0,1.15,0.04)+g(u,0.07,-0.3,0.04)+g(u,0.28,-0.32,0.06);
-      else if(b.k==='vt') v+=g(u,0,1.05,0.05)+g(u,0.12,-0.55,0.06);
-      else if(b.k==='w') v+=g(u,0,0.85,0.034)+g(u,0.05,-0.2,0.03)+g(u,0.32,-0.25,0.06);
-      else if(b.k==='pc') v+=g(u,-0.045,1.4,0.0025)+g(u,0.03,-0.9,0.04)+g(u,0.3,0.32,0.06);
+        if(b.p) v+=G.p*g(u,-0.15,0.13,0.022);
+        v+=G.q*g(u,-0.028,-0.09,0.009)+G.r*g(u,0,1.0,0.011)+G.s*g(u,0.03,-0.24,0.011)+G.t*g(u,qt*0.78,0.27,0.045*Math.sqrt(base));
+        if(st) v+=G.st*st*sg((u-0.045)/0.006)*(1-sg((u-qt*0.82)/0.03));
+      }else if(b.k==='v') v+=G.w*(g(u,0,1.15,0.04)+g(u,0.07,-0.3,0.04)+g(u,0.28,-0.32,0.06));
+      else if(b.k==='vt') v+=G.w*(g(u,0,1.05,0.05)+g(u,0.12,-0.55,0.06));
+      else if(b.k==='w') v+=G.w*(g(u,0,0.85,0.034)+g(u,0.05,-0.2,0.03)+g(u,0.32,-0.25,0.06));
+      else if(b.k==='pc') v+=g(u,-0.045,1.4,0.0025)+G.w*(g(u,0.03,-0.9,0.04)+g(u,0.3,0.32,0.06));
     }
   }
   if(T.cpr) v+=0.7*Math.pow(Math.sin(Math.PI*((t*1.85)%1)),3);
@@ -319,24 +333,30 @@ function co2V(t,ch,dt){
 function respV(t,ch,dt){const rr=cur('rr');if(rr<1)return (Math.random()-0.5)*0.03;ch.ph=(ch.ph+dt*rr/60)%1;return Math.sin(TAU*ch.ph);}
 const co2Max=()=>cur('etco2')>6.4?(cur('etco2')>8?12:10):8;
 const CH=[
- {id:'v1',label:'V1',det:'x1',color:'#3cff6e',secs:5,fn:t=>T.leads?-0.72*ecgV(t):0,range:()=>[-1.2,0.8],on:()=>curLay()==='classic',inop:()=>''},
- {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:ecgV,range:()=>[-0.7,1.35],on:()=>true,inop:()=>T.leads?'':'LEADS OFF'},
+ {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:ecgV,range:()=>[-1.05,1.35],on:()=>true,inop:()=>T.leads?'':'LEADS OFF'},
  {id:'pleth',label:'Pleth',color:'#3ee6f0',secs:5,fn:plethV,range:()=>[-0.08,1.25],on:()=>true,inop:()=>T.probe?(pulseOK()?'':'NO PULSE'):'NO SENSOR'},
  {id:'abp',label:'ABP',det:'mmHg',lines:()=>{const m=cur('sys')>150?200:160;return [m,m===200?100:80,0]},color:'#ff4a4a',secs:5,fn:abpV,range:()=>{const m=cur('sys')>150?200:160;return [0,m]},on:()=>T.abp,inop:()=>''},
  {id:'co2',label:'CO₂',det:'kPa',lines:()=>[co2Max(),co2Max()/2,0],color:'#ffe14a',secs:12,fn:co2V,range:()=>[-0.25,co2Max()],on:()=>T.co2,inop:()=>''},
- {id:'resp',label:'Resp',det:'Imp',color:'#f2f2f2',secs:12,fn:respV,range:()=>[-1.4,1.4],on:()=>!T.co2,inop:()=>''}
+ {id:'resp',label:'Resp',det:'Imp',color:'#ffe14a',secs:12,fn:respV,range:()=>[-1.4,1.4],on:()=>!T.co2,inop:()=>''}
 ];
 
 function slot(row,i,sel){const c=$('#r-'+row).children[i+1],el=$(sel);if(el&&c&&el.parentNode!==c)c.append(el);}
 function buildWaves(){
   const box=$('#mWaves');
-  box.innerHTML=CH.map(c=>`<div class="wrow ${c.id}" id="r-${c.id}"><div class="wave" id="w-${c.id}"><div class="wl" style="color:${c.color}">${c.label}<small>${c.det||''}</small><em hidden></em></div><div class="wsc" style="color:${c.color}"></div><canvas></canvas></div><div class="cell"></div></div>`).join('')+`<div class="wrow nbprow" id="r-nbp"><div class="nbph" id="nbpHist"><b>NBP</b><span>No readings yet</span></div><div class="cell"></div></div>`;
+  box.innerHTML=CH.map(c=>`<div class="wrow ${c.id}" id="r-${c.id}"><div class="wave" id="w-${c.id}"><div class="wl" style="color:${c.color}">${c.label}<small>${c.det||''}</small><em hidden></em></div><div class="wsc" style="color:${c.color}"></div><canvas></canvas></div><div class="cell"></div></div>`).join('')+`<div class="wrow nbprow" id="r-nbp"><div class="nbpL" id="nbpL"></div><div class="cell nbph" id="nbpHist"><b>NBP history</b><span>No readings yet</span></div></div>`;
   for(const c of CH){
     c.row=$('#r-'+c.id);c.el=$('#w-'+c.id);c.cv=c.el.querySelector('canvas');c.lab=c.el.querySelector('em');c.scEl=c.el.querySelector('.wsc');c.ph=0;
     c.ro=new ResizeObserver(()=>setupCanvas(c));c.ro.observe(c.el);
   }
-  slot('ecg',0,'#bHR');slot('pleth',0,'#bSP');slot('abp',0,'#bABP');slot('co2',0,'#bCO2');slot('resp',0,'#bRR');slot('nbp',0,'#bNBP');
+  slot('ecg',0,'#bHR');slot('pleth',0,'#bSP');slot('abp',0,'#bABP');slot('co2',0,'#bCO2');slot('resp',0,'#bRR');$('#nbpL').append($('#bNBP'));
+  const el=$('#w-ecg .wl');el.classList.add('lead');el.id='ecgLab';el.title='Tap to change ECG lead';el.addEventListener('click',leadPop);setLeadLabel();
 }
+function setLeadLabel(){const l=$('#ecgLab');if(l)l.firstChild.textContent=lead;}
+function leadPop(e){e.stopPropagation();let p=$('#leadPop');if(p){p.remove();return}
+  p=document.createElement('div');p.className='leadpop';p.id='leadPop';
+  p.innerHTML=LEADS.map(x=>`<button type="button" data-l="${x}" class="${x===lead?'on':''}">${x}</button>`).join('');
+  p.addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(!b)return;lead=b.dataset.l;LS.set('lead',lead);setLeadLabel();p.remove();mevent('lead',{l:lead})});
+  $('#w-ecg').append(p);setTimeout(()=>document.addEventListener('click',function cl(){const q=$('#leadPop');if(q)q.remove();document.removeEventListener('click',cl)}),0)}
 function setupCanvas(c){
   const r=c.el.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
   c.cv.width=Math.max(1,Math.round(r.width*dpr));c.cv.height=Math.max(1,Math.round(r.height*dpr));
@@ -377,8 +397,8 @@ function scaleLines(){
   }
 }
 let layLocal=LS.get('layout',null);
-const LAYS=[['std','Standard'],['big','Big numbers'],['classic','Classic']];
-const curLay=()=>layLocal||T.lay;
+const LAYS=[['std','Standard'],['big','Big numbers']];
+const curLay=()=>layLocal==='big'?'big':'std';
 function layout(){
   const ly=curLay(),m=$('#monitor');m.classList.toggle('big',ly==='big');m.classList.toggle('classic',ly==='classic');$('#mBigL').textContent=(LAYS.find(x=>x[0]===ly)||LAYS[0])[1];
   for(const c of CH){c.row.hidden=!c.on();}
@@ -409,19 +429,28 @@ function applyState(raw){
 /* ---------- NBP with cuff sounds ---------- */
 function noiseBuf(){if(!AC)return null;if(noiseBuf.b)return noiseBuf.b;const b=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return noiseBuf.b=b}
 function cuffSound(){
-  stopCuff();if(!soundOK())return;const c=AC,t0=c.currentTime,out=c.createGain();out.gain.value=0.9;out.connect(MGo());
-  /* inflation: pump motor buzz rising in pitch for ~3.5 s */
-  const m=c.createOscillator(),mf=c.createBiquadFilter(),mg=c.createGain();m.type='sawtooth';m.frequency.setValueAtTime(70,t0);m.frequency.linearRampToValueAtTime(105,t0+3.4);
-  mf.type='lowpass';mf.frequency.value=650;mg.gain.setValueAtTime(0,t0);mg.gain.linearRampToValueAtTime(0.16,t0+0.15);mg.gain.setValueAtTime(0.16,t0+3.3);mg.gain.linearRampToValueAtTime(0,t0+3.5);
-  const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=24;lg.gain.value=0.05;lfo.connect(lg);lg.connect(mg.gain);
-  m.connect(mf);mf.connect(mg);mg.connect(out);m.start(t0);m.stop(t0+3.6);lfo.start(t0);lfo.stop(t0+3.6);
-  /* deflation: soft valve ticks with a little air every ~0.8 s */
-  const nb=noiseBuf();
-  for(let i=0;i<9;i++){const tt=t0+3.9+i*0.8;
-    const s=c.createBufferSource();s.buffer=nb;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=0.8;const gg=c.createGain();
-    gg.gain.setValueAtTime(0,tt);gg.gain.linearRampToValueAtTime(0.09,tt+0.02);gg.gain.exponentialRampToValueAtTime(0.001,tt+0.22);
-    s.connect(f);f.connect(gg);gg.connect(out);s.start(tt);s.stop(tt+0.25);
-    const k=c.createOscillator(),kg=c.createGain();k.type='square';k.frequency.value=180;kg.gain.setValueAtTime(0.05,tt);kg.gain.exponentialRampToValueAtTime(0.001,tt+0.03);k.connect(kg);kg.connect(out);k.start(tt);k.stop(tt+0.04);}
+  stopCuff();if(!soundOK())return;const c=AC,t0=c.currentTime,out=c.createGain();out.gain.value=1;out.connect(MGo());const nb=noiseBuf();
+  /* inflation ~4 s: small diaphragm pump — a buzzy motor hum with air rush, pitch and load rising as the cuff fills */
+  const INF=4;
+  const mot=c.createOscillator();mot.type='sawtooth';mot.frequency.setValueAtTime(115,t0);mot.frequency.linearRampToValueAtTime(92,t0+INF);
+  const mot2=c.createOscillator();mot2.type='square';mot2.frequency.setValueAtTime(230,t0);mot2.frequency.linearRampToValueAtTime(184,t0+INF);
+  const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=1.2;
+  const mg=c.createGain();mg.gain.setValueAtTime(0,t0);mg.gain.linearRampToValueAtTime(0.10,t0+0.12);mg.gain.linearRampToValueAtTime(0.13,t0+INF-0.15);mg.gain.linearRampToValueAtTime(0,t0+INF);
+  const m2g=c.createGain();m2g.gain.value=0.25;
+  const trem=c.createOscillator(),tg=c.createGain();trem.frequency.value=38;tg.gain.value=0.035;trem.connect(tg);tg.connect(mg.gain);
+  mot.connect(bp);mot2.connect(m2g);m2g.connect(bp);bp.connect(mg);mg.connect(out);
+  const air=c.createBufferSource();air.buffer=nb;air.loop=true;const af=c.createBiquadFilter();af.type='bandpass';af.frequency.setValueAtTime(900,t0);af.frequency.linearRampToValueAtTime(600,t0+INF);af.Q.value=0.7;
+  const ag=c.createGain();ag.gain.setValueAtTime(0,t0);ag.gain.linearRampToValueAtTime(0.035,t0+0.2);ag.gain.setValueAtTime(0.035,t0+INF-0.15);ag.gain.linearRampToValueAtTime(0,t0+INF);
+  air.connect(af);af.connect(ag);ag.connect(out);
+  for(const o of [mot,mot2,trem])o.start(t0),o.stop(t0+INF+0.05);air.start(t0);air.stop(t0+INF+0.05);
+  /* step deflation: short soft releases of air, getting quieter as pressure falls */
+  for(let i=0;i<8;i++){const tt=t0+INF+0.5+i*0.75,lv=0.06*(1-i*0.08);
+    const s=c.createBufferSource();s.buffer=nb;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=2200;const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=6000;const gg=c.createGain();
+    gg.gain.setValueAtTime(0,tt);gg.gain.linearRampToValueAtTime(lv,tt+0.015);gg.gain.exponentialRampToValueAtTime(0.0008,tt+0.18);
+    s.connect(f);f.connect(f2);f2.connect(gg);gg.connect(out);s.start(tt);s.stop(tt+0.2);}
+  /* final dump of the remaining air */
+  const te=t0+INF+0.5+8*0.75,d=c.createBufferSource();d.buffer=nb;d.loop=true;const df=c.createBiquadFilter();df.type='bandpass';df.frequency.value=3000;df.Q.value=0.5;const dg=c.createGain();
+  dg.gain.setValueAtTime(0,te);dg.gain.linearRampToValueAtTime(0.07,te+0.03);dg.gain.exponentialRampToValueAtTime(0.0008,te+0.9);d.connect(df);df.connect(dg);dg.connect(out);d.start(te);d.stop(te+0.95);
   cuffSnd=out;
 }
 function stopCuff(){if(cuffSnd){try{cuffSnd.gain.cancelScheduledValues(0);cuffSnd.gain.value=0;cuffSnd.disconnect()}catch(e){}cuffSnd=null}}
@@ -431,10 +460,10 @@ function finishNbp(silent){
   stopCuff();
   if(!pulseOK()){nbp.st='fail';nbp.at=Date.now();return;}
   const j=()=>Math.round((Math.random()-0.5)*6);
-  if(!silent&&soundOK())tone(1000,.12,0,.2,'sine');
+  if(!silent&&soundOK())tone(880,.09,0,.12,'sine');
   nbp.sys=Math.round(cur('sys'))+j();nbp.dia=Math.round(cur('dia'))+j();nbp.map=Math.round(nbp.dia+(nbp.sys-nbp.dia)/3);nbp.at=Date.now();nbp.st='ok';
   nbp.hist.unshift(hm(nbp.at)+'  '+nbp.sys+'/'+nbp.dia+' ('+nbp.map+')');nbp.hist=nbp.hist.slice(0,5);
-  const h=$('#nbpHist');h.textContent='';const b=document.createElement('b');b.textContent='NBP trend';h.append(b);for(const x of nbp.hist){const sp=document.createElement('span');sp.textContent=x;h.append(sp);}
+  const h=$('#nbpHist');h.textContent='';const b=document.createElement('b');b.textContent='NBP history';h.append(b);for(const x of nbp.hist){const sp=document.createElement('span');sp.textContent=x;h.append(sp);}
 }
 function measHR(){
   const tn=now(),past=beats.filter(b=>b.t<=tn&&b.k!=='x');
@@ -477,10 +506,10 @@ function tick(){
   // NBP
   if(nbp.st==='meas'){
     const el=(Date.now()-nbp.start)/1000;
-    if(el>=11){finishNbp();}
-    else{$('#nNBP').textContent='Cuff '+Math.max(20,Math.round(el<3.5?el*52:180-(el-3.5)*20));$('#nNBPm').textContent='Measuring…';$('#nNBPt').textContent='';}
+    if(el>=11.6){finishNbp();}
+    else{$('#nNBP').textContent='Cuff '+Math.max(20,Math.round(el<4?el*46:184-(el-4)*21));$('#nNBPm').textContent='Measuring…';$('#nNBPt').textContent='';}
   }
-  if(nbp.st==='ok'){$('#nNBP').textContent=nbp.sys+'/'+nbp.dia;$('#nNBPm').textContent='('+nbp.map+')';$('#nNBPt').textContent=hm(nbp.at)+(nbpAuto?'\nAuto '+nbpAuto+'′':'');}
+  if(nbp.st==='ok'){$('#nNBP').textContent=nbp.sys+'/'+nbp.dia;$('#nNBPm').textContent='('+nbp.map+')';$('#nNBPt').textContent=hm(nbp.at)+(nbpAuto?'\nAuto '+nbpAuto+' min':'');}
   else if(nbp.st==='fail'){$('#nNBP').textContent='-?-';$('#nNBPm').textContent='Measurement failed';}
   else if(nbp.st==='none'){$('#nNBP').textContent='-?-';$('#nNBPm').textContent=' ';$('#nNBPt').textContent=nbpAuto?'Auto '+nbpAuto+'′':'';}
   if(nbpAuto&&nbp.st!=='meas'&&Date.now()-(nbp.at||nbp.start||0)>=nbpAuto*60000&&audioOn)startNbp('auto');
