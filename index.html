@@ -270,7 +270,7 @@ button{cursor:pointer}
   <nav class="tabs"><button data-tab="vit" class="on">Vitals</button><button data-tab="res">Results</button><button data-tab="log">Log</button><button data-tab="dev">Devices</button></nav>
   <div id="tab-vit" class="tab">
     <h3>Patient</h3>
-    <div class="pat"><input id="cPName2" maxlength="40" placeholder="Patient name" aria-label="Patient name"><button class="btn sm" id="cRand" type="button">Random</button></div>
+    <div class="pat"><input id="cPName2" maxlength="16" placeholder="Patient name" aria-label="Patient name"><button class="btn sm" id="cRand" type="button">Random</button></div>
     <div class="pat"><input id="cPInfo" maxlength="30" placeholder="Age / sex, e.g. 67 M" aria-label="Age and sex"><input id="cPBed" maxlength="20" placeholder="Bed" aria-label="Bed"></div>
     <h3>Presets</h3><div id="cPresets" class="chips"></div>
     <h3>Rhythm</h3><div id="cRhythm" class="rgrid"></div>
@@ -381,6 +381,8 @@ const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ram
 /* Firebase settings: public by design; the database rules protect the data */
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 const CODE_RE=/^[A-Z0-9]{6}$/;
+const NAMES=['Sian Rees','Owen Lee','Nia Ray','Huw Day','Ffion Lin','Rhys Cole','Elin Ford','Tom Hale','Cai Ross','Mali Hart','Dai Bell','Gwen Fox','Ieu Hill','Lowri Ash','Alun Kay','Beth Lane','Gwyn Sale','Erin Moss','Iwan Holt','Cerys May'];
+const randName=(not)=>{let n;do{n=NAMES[Math.floor(Math.random()*NAMES.length)]}while(n===not);return n};
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const qcode=(new URLSearchParams(location.search).get('s')||'').toUpperCase();
 const code=CODE_RE.test(qcode)?qcode:null;
@@ -413,7 +415,7 @@ function clean(s){
   alarms:s.alarms!==false,beep:s.beep!==false,
   nibp:{sys:Number(s.nibp?.sys)||0,dia:Number(s.nibp?.dia)||0,at:Number(s.nibp?.at)||0},
   released:Array.isArray(s.released)?s.released.filter(r=>r&&typeof r.id==='string').slice(0,100).map(r=>({id:r.id,at:Number(r.at)||0})):[],
-  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,40):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
+  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,16):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
 }
 function applyState(raw){const s=clean(raw);if(!s||s.seq<=S.seq)return;S=s;changed()}
 
@@ -632,12 +634,11 @@ const Ctl=(()=>{
   vit.addEventListener('pointerdown',e=>{const b=e.target.closest('.pm');if(!b)return;e.preventDefault();stepOnce(b);clearTimeout(repT);clearInterval(rep);repT=setTimeout(()=>{rep=setInterval(()=>stepOnce(b),70)},380)});
   const stop=()=>{clearTimeout(repT);clearInterval(rep)};['pointerup','pointercancel','pointerleave'].forEach(ev=>vit.addEventListener(ev,stop));
   vit.addEventListener('keydown',e=>{const b=e.target.closest('.pm');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();stepOnce(b)}});
-  const NAMES=['Gareth Morgan','Sian Davies','Rhys Evans','Ceri Williams','Owen Jones','Megan Price','Dylan Thomas','Bethan Hughes','Alun Roberts','Nia Lewis','Huw Griffiths','Catrin Powell','Ieuan Rees','Ffion Edwards','Tomos James','Elin Parry','Gwyn Phillips','Carys Morris','Emrys Jenkins','Lowri Owen'];
   const patSave=(k,v,label)=>{v=v.trim();if(k==='patient'&&!v)v='SIM PATIENT';if(k==='bed'&&!v)v='Resus 1';if(S[k]===v)return;S[k]=v;publish();addLog(label+': '+v)};
   $('#cPName2').addEventListener('change',e=>patSave('patient',e.target.value,'Patient'));
   $('#cPInfo').addEventListener('change',e=>patSave('pinfo',e.target.value,'Age/sex'));
   $('#cPBed').addEventListener('change',e=>patSave('bed',e.target.value,'Bed'));
-  $('#cRand').addEventListener('click',()=>{let n;do{n=NAMES[Math.floor(Math.random()*NAMES.length)]}while(n===S.patient&&NAMES.length>1);$('#cPName2').value=n;patSave('patient',n,'Patient')});
+  $('#cRand').addEventListener('click',()=>{const n=randName(S.patient);$('#cPName2').value=n;patSave('patient',n,'Patient')});
   $('#cSend').addEventListener('click',send);
   $('#cLive').addEventListener('change',e=>{if(e.target.checked)send()});
   $('#cNibp').addEventListener('click',()=>{S.nibp={sys:S.v.sys,dia:S.v.dia,at:Date.now()};publish();addLog('NIBP cycled');toast('NIBP cycling on the monitor')});
@@ -708,7 +709,7 @@ function announce(){if(!fdb||!code)return;const r=sref('peers/'+deviceId);r.onDi
  const slow=setTimeout(()=>{if(link!=='ok')setLink('slow')},10000);
  fdb.ref('.info/connected').on('value',s=>{if(s.val()){clearTimeout(slow);setLink('ok');announce()}else if(link==='ok')setLink('wait')});
  let had=false;
- sref('state').on('value',s=>{const v=s.val();if(v){had=true;applyState(v)}else if(had){setLink('ended')}else if(role==='control'){publish();addLog('Session started')}},e=>{setLink('off');toast('No access to this session')});
+ sref('state').on('value',s=>{const v=s.val();if(v){had=true;applyState(v)}else if(had){setLink('ended')}else if(role==='control'){S.patient=randName();publish();addLog('Session started · patient '+S.patient)}},e=>{setLink('off');toast('No access to this session')});
  sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||''),kind:String(m.kind||''),at:Number(m.at)||0}));uploaded=new Set(smedia.map(m=>m.id));mediaLoaded=true;changed();Ctl.onMedia();Mon.res()});
  if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):null;if(txt)addLog(txt)})}
  sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({sameTab:id===deviceId,presence:{role:String(p.role||'')}}));Ctl.peers(PEERS);Mon.res()});
