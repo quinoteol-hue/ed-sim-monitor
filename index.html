@@ -291,7 +291,7 @@ html.dark-dev,html.dark-dev body{background:#000}
     <div><b>1 · Start on your phone</b>Tap "Start a new session". On the tablet and the computer, tap the patient's name under "Sessions running now". QR codes are there too if you prefer.</div>
     <div><b>2 · Pick a role on each</b>On the tablet, tap "Tap to start" so alarms and beeps can sound.</div>
     <div><b>Only two devices?</b>Skip the computer. Results then open on the monitor tablet, over the waveforms, and the numbers stay visible.</div>
-    <div><b>3 · Images stay on your phone</b>Your image library is saved on the controller phone. An image only goes to the other screens when you release it, and it is deleted when you end the session. Anonymised images only.</div>
+    <div><b>3 · Images</b>Your image library is saved on the controller phone. An image only goes to the other screens when you release it. Anonymised images only.</div>
   </div>
 </section>
 
@@ -411,7 +411,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130221516';
+const APP_V='20261130225216';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
