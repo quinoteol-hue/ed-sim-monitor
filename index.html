@@ -6,7 +6,7 @@
 <title>ED Sim Monitor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Arimo:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: clinical, calm, device-like; nothing decorative on the screens used in the sim.
    IDEA: a bedside monitor, its remote and the resus PACS screen, all three linked live.
@@ -127,7 +127,7 @@ button{cursor:pointer}
 
 /* monitor: always dark */
 .mon{position:fixed;inset:0;background:#000;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;font-family:"Barlow Condensed",Barlow,sans-serif;user-select:none;color-scheme:dark}
-.mtop{display:flex;align-items:center;gap:14px;padding:6px 12px;background:#0d1a2b;font-size:clamp(14px,1.8vw,19px);white-space:nowrap}
+.mtop{display:flex;align-items:center;gap:14px;padding:5px 12px;background:#1c2633;border-bottom:1px solid #33404f;font-family:Arimo,Arial,sans-serif;font-size:clamp(14px,1.8vw,19px);white-space:nowrap}
 .mtop .mpt{color:#9fb3c8}
 .mkeys{display:flex;gap:4px;padding:5px;background:#10151d;overflow-x:auto;border-top:1px solid #2a3442}
 .mkeys button{flex:1 1 0;min-width:84px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(#3b4452,#252c37);border:1px solid #4a5566;border-bottom-color:#161b22;color:#f2f5f8;border-radius:4px;font:500 clamp(12px,1.35vw,15px)/1.1 Barlow,sans-serif;padding:4px 6px;white-space:nowrap}
@@ -154,21 +154,22 @@ button{cursor:pointer}
 .waves{position:relative;min-height:0;border-right:1px solid #1d2733}
 .waves canvas{position:absolute;inset:0;width:100%;height:100%}
 .coax{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,210,63,.28);pointer-events:none}.coax span{position:absolute;right:8px;top:-9px;font-size:13px;color:#ffd23f;background:#000;padding:0 4px;opacity:.85}
-.wl{position:absolute;left:8px;font-size:clamp(14px,1.8vw,20px);font-weight:600;padding-top:4px}
+.wl{position:absolute;left:8px;font-family:Arimo,Arial,sans-serif!important;font-weight:700!important;font-size:clamp(14px,1.8vw,20px);font-weight:600;padding-top:4px}
 .nums{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));min-height:0}
 .nb{position:relative;padding:6px 10px;border-bottom:1px solid #1d2733;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-.nb b{position:absolute;top:4px;left:10px;font-weight:600;font-size:clamp(14px,1.7vw,20px)}
-.nb i{position:absolute;top:4px;right:10px;font-style:normal;font-size:clamp(12px,1.3vw,15px);opacity:.75}
-.nb .lim{position:absolute;left:10px;bottom:6px;font-size:clamp(11px,1.1vw,14px);line-height:1.1;opacity:.7}
-.nb strong{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;line-height:.9;font-size:clamp(44px,8.5vw,110px)}
-.nb em{font-style:normal;text-align:right;font-size:clamp(14px,1.8vw,22px)}
-.nb small{position:absolute;bottom:6px;left:10px;font-size:clamp(11px,1.2vw,15px);opacity:.75}
+.nb b{position:absolute;top:5px;left:10px;font:700 clamp(14px,1.6vw,19px) Arimo,Arial,sans-serif}
+.nb i{position:absolute;top:6px;right:10px;font:400 clamp(11px,1.2vw,14px) Arimo,Arial,sans-serif;opacity:.8}
+.nb .lim{position:absolute;left:10px;top:clamp(24px,3vw,32px);font:400 clamp(10px,1vw,13px)/1.15 Arimo,Arial,sans-serif;opacity:.75}
+.nb strong{font:700 clamp(40px,7.6vw,100px)/.9 Arimo,Arial,sans-serif;letter-spacing:-.03em;text-align:right;font-variant-numeric:tabular-nums}
+.nb em{font:400 clamp(14px,1.7vw,21px) Arimo,Arial,sans-serif;text-align:right}
+.nb .sub{position:absolute;left:10px;bottom:6px;font:400 clamp(11px,1.15vw,14px) Arimo,Arial,sans-serif;opacity:.9;text-align:left}.nb .sub b{position:static;font-size:inherit;font-weight:700;margin-right:10px}
+.nb small{position:absolute;bottom:6px;left:10px;font:400 clamp(11px,1.2vw,14px) Arimo,Arial,sans-serif;opacity:.8}
 .nb.hr{color:var(--hr)}.nb.sp{color:var(--sp)}.nb.co{color:var(--co)}.nb.bp{color:var(--bp)}.nb.tp{color:var(--tp)}.nb.rr{color:var(--co)}
 .nb.al2{background:#3d3000}.nb.al3{animation:nfl 1s steps(2) infinite}
 @keyframes nfl{0%{background:#6d0f12}50%{background:#000}}
 .mbot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);border-top:1px solid #1d2733;height:clamp(96px,22vh,170px)}
 .mbot .nb{border-bottom:0;border-right:1px solid #1d2733}
-.mbot .nb strong{font-size:clamp(36px,6.4vw,84px)}
+.mbot .nb strong{font-size:clamp(34px,5.8vw,80px)}
 .mstart{position:absolute;inset:0;background:rgba(0,0,0,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:3;font-family:Barlow,sans-serif}
 .mstart button{background:#2bd193;color:#04140d;border:0;border-radius:14px;padding:18px 34px;font-size:22px;font-weight:700}
 .mstart p{color:#b9c6c0;margin:0}
@@ -311,11 +312,11 @@ button{cursor:pointer}
 <section id="v-monitor" class="view mon" hidden>
   <div class="mtop"><span id="mBed">Resus 1</span><span class="mpt" id="mPt">SIM PATIENT</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><span id="mClock">--:--</span></div>
   <div class="mbody">
-    <div class="waves" id="mWaves"><canvas id="mCv"></canvas><div class="wl" style="top:0;color:var(--hr)">II</div><div class="wl" style="top:33.3%;color:var(--sp)">Pleth</div><div class="wl" style="top:66.6%;color:var(--co)">CO₂</div><div class="coax" style="top:71.27%"><span id="mCoTop">8.0</span></div><div class="coax" style="top:95.23%"><span>0</span></div><div class="mres" id="mRes" hidden><div class="mrcap"><span id="mResCap"></span><button id="mResClose" class="msil">Back to waveforms ✕</button></div><div class="mrview"><img id="mResImg" alt=""></div><div class="mrthumbs" id="mResThumbs"></div></div></div>
+    <div class="waves" id="mWaves"><canvas id="mCv"></canvas><div class="wl" style="top:0;color:var(--hr)">II <span style="font-weight:400;opacity:.8">x1</span></div><div class="wl" style="top:33.3%;color:var(--sp)">Pleth</div><div class="wl" style="top:66.6%;color:var(--co)">CO₂</div><div class="coax" style="top:71.27%"><span id="mCoTop">8.0</span></div><div class="coax" style="top:95.23%"><span>0</span></div><div class="mres" id="mRes" hidden><div class="mrcap"><span id="mResCap"></span><button id="mResClose" class="msil">Back to waveforms ✕</button></div><div class="mrview"><img id="mResImg" alt=""></div><div class="mrthumbs" id="mResThumbs"></div></div></div>
     <div class="nums">
       <div class="nb hr" id="nHR"><b>HR</b><i>bpm</i><span class="lim">120<br>50</span><strong>--</strong></div>
-      <div class="nb sp" id="nSP"><b>SpO₂</b><i>%</i><span class="lim">100<br>90</span><strong>--</strong></div>
-      <div class="nb co" id="nCO"><b>etCO₂</b><i>kPa</i><span class="lim">6.5<br>3.0</span><strong>--</strong></div>
+      <div class="nb sp" id="nSP"><b>SpO₂</b><i>%</i><span class="lim">100<br>90</span><strong>--</strong><span class="sub">Pulse <b id="nPulse">--</b>Perf <b id="nPerf">--</b></span></div>
+      <div class="nb co" id="nCO"><b>etCO₂</b><i>kPa</i><span class="lim">6.5<br>3.0</span><strong>--</strong><span class="sub">imCO₂ <b>0.0</b>awRR <b id="nAw">--</b></span></div>
     </div>
   </div>
   <div class="mbot">
@@ -506,7 +507,9 @@ const Mon=(()=>{
   $('#mPause').classList.toggle('on',paused);$('#mPause span').textContent=paused?'Alarms On':'Pause Alarms';
   const sil=Date.now()<silUntil;$('#mSil').classList.toggle('on',sil);$('#mSil span').textContent=sil?'Silenced '+Math.ceil((silUntil-Date.now())/1000)+' s':'Silence';
   if(actx&&al.length&&!sil){const t=Date.now(),hi=al[0][0]===3;if(t-lastAl>(hi?4000:10000)){lastAl=t;if(hi)[0,0.15,0.3,0.6,0.75].forEach(d=>tone(980,0.11,0.12,d));else[0,0.2,0.4].forEach(d=>tone(700,0.15,0.09,d))}}
-  $('#mClock').textContent=hm(Date.now());resRender()}
+  {const d=new Date();$('#mClock').textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'  '+hm(d)}
+  $('#nPulse').textContent=pulse&&r!=='vf'&&r!=='asystole'?String(Math.round(cur('hr'))):'---';$('#nPerf').textContent=pulse?clamp(cur('sys')/110*2.2,0.1,6).toFixed(1):'---';$('#nAw').textContent=String(Math.round(cur('rr')));
+  resRender()}
  const mp=makePicker();let resOpen=false;
  function resRender(){const btn=$('#mResBtn'),pan=$('#mRes');if(!resOnMonitor()){btn.hidden=true;pan.hidden=true;$('#v-monitor').classList.remove('resopen');return}
   const{due,pend,sel,bumped}=mp.pick();if(bumped)resOpen=true;if(S.blank||!sel)resOpen=false;
