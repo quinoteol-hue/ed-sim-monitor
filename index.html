@@ -253,6 +253,7 @@ html.dark-dev,html.dark-dev body{background:#000}
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js?v=2"></script>
+<script src="ruler.js?v=1"></script>
 <script src="defib.js?v=1"></script>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
@@ -368,7 +369,7 @@ html.dark-dev,html.dark-dev body{background:#000}
       <div class="rempty" id="rEmpty"><div><b>Awaiting results</b>Nothing has been released yet.</div></div>
       <img id="rImg" alt="" hidden>
       <div class="rcap" id="rCap" hidden></div>
-      <div class="vtools" id="rTools" hidden><button data-z="fit">Fit</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="inv">Invert</button><label>Bright <input type="range" id="rBr" min="40" max="200" value="100"></label><label>Contrast <input type="range" id="rCt" min="40" max="250" value="100"></label></div>
+      <div class="vtools" id="rTools" hidden><button data-z="fit">Fit</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="inv">Invert</button><button data-z="ruler">Ruler</button><button data-z="cal">Calibrate</button><button data-z="clr">Clear</button><label>Bright <input type="range" id="rBr" min="40" max="200" value="100"></label><label>Contrast <input type="range" id="rCt" min="40" max="250" value="100"></label></div>
     </main>
   </div>
 </section>
@@ -382,8 +383,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const g=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const RH={sinus:'Sinus',af:'AF',flutter:'Flutter',svt:'SVT',vt:'VT',vf:'VF',asystole:'Asystole',pea:'PEA',chb:'CHB',paced:'Paced'};
-const NOPULSE=['vf','asystole','pea'];
+const RH={sinus:'Sinus',af:'AF',flutter:'Flutter',svt:'SVT',vt:'VT',tdp:'Torsades',vf:'VF',asystole:'Asystole',pea:'PEA',chb:'CHB',paced:'Paced'};
+const NOPULSE=['vf','tdp','asystole','pea'];
 const P=[
  {k:'hr',l:'HR',u:'bpm',min:0,max:250,st:1},
  {k:'spo2',l:'SpO₂',u:'%',min:50,max:100,st:1},
@@ -404,6 +405,7 @@ const PRESETS=[
  {name:'Fast AF',rhythm:'af',pulse:true,st:false,v:pv(156,95,20,102,64,4.6,36.9)},
  {name:'SVT',rhythm:'svt',pulse:true,st:false,v:pv(188,97,18,108,70,4.8,36.7)},
  {name:'VT with pulse',rhythm:'vt',pulse:true,st:false,v:pv(172,94,22,82,50,4.4,36.7)},
+ {name:'Torsades',rhythm:'tdp',pulse:false,st:false,v:pv(240,70,0,0,0,1.4,36.6)},
  {name:'VF arrest',rhythm:'vf',pulse:false,st:false,v:pv(0,70,10,0,0,1.5,36.4)},
  {name:'Asystole',rhythm:'asystole',pulse:false,st:false,v:pv(0,70,10,0,0,1.0,36.2)},
  {name:'PEA',rhythm:'pea',pulse:false,st:false,v:pv(48,70,10,0,0,1.8,36.3)},
@@ -411,7 +413,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130225216';
+const APP_V='20261130225826';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -587,7 +589,8 @@ const Mon=(()=>{
 const Res=(()=>{
  const rp=makePicker(),opened=new Set();let sel=null,sc=1,tx=0,ty=0,inv=false,timer=0,drag=null,curImg=null;
  const img=()=>$('#rImg');
- function applyT(){const i=img();i.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;i.style.filter=`${inv?'invert(1) ':''}brightness(${$('#rBr').value}%) contrast(${$('#rCt').value}%)`;$('[data-z=inv]').classList.toggle('on',inv)}
+ let ruler=null;
+ function applyT(){const i=img();i.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;if(ruler)requestAnimationFrame(ruler.draw);i.style.filter=`${inv?'invert(1) ':''}brightness(${$('#rBr').value}%) contrast(${$('#rCt').value}%)`;$('[data-z=inv]').classList.toggle('on',inv)}
  function resetT(){sc=1;tx=ty=0;inv=false;$('#rBr').value=100;$('#rCt').value=100;applyT()}
  function render(){if(role!=='results')return;const pk=rp.pick(),{due,pend}=pk;sel=pk.sel;$('#rPt').textContent=S.patient.toUpperCase()+(S.pinfo?' · '+S.pinfo:'')+' · '+S.bed+(code?' · '+code:'');
   const blank=S.blank||!sel;
@@ -603,7 +606,8 @@ const Res=(()=>{
  function init(){
   subs.push(render);
   $('#rList').addEventListener('click',e=>{const b=e.target.closest('.ri[data-id]');if(!b)return;rp.set(b.dataset.id);render()});
-  $('#rTools').addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z==='fit'){sc=1;tx=ty=0}if(z==='in')sc=clamp(sc*1.25,0.5,8);if(z==='out')sc=clamp(sc/1.25,0.5,8);if(z==='inv')inv=!inv;applyT()});
+  $('#rTools').addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z==='fit'){sc=1;tx=ty=0}if(z==='in')sc=clamp(sc*1.25,0.5,8);if(z==='out')sc=clamp(sc/1.25,0.5,8);if(z==='inv')inv=!inv;if(z==='ruler'&&ruler){ruler.set(!ruler.isOn());$('[data-z=ruler]').classList.toggle('on',ruler.isOn())}if(z==='cal'&&ruler){ruler.calibrate();$('[data-z=ruler]').classList.add('on')}if(z==='clr'&&ruler)ruler.clear();applyT()});
+  if(window.Ruler)ruler=Ruler($('#rView'),$('#rImg'),{id:()=>curImg,kind:()=>mediaById(curImg)?.kind});
   $('#rFs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Full screen is blocked here. Use F11.'))}catch(e){toast('Use F11 for full screen')}});
   addEventListener('fullscreenchange',()=>{$('#rFs').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
   $('#rBr').addEventListener('input',applyT);$('#rCt').addEventListener('input',applyT);
@@ -695,7 +699,7 @@ const Ctl=(()=>{
    h+=`<div class="row2"><button class="btn ${x.pace.on?'danger':'pri'}" data-a="pace">${x.pace.on?'Stop pacing':'Start pacing'}</button></div>`;
    h+='<h3>Facilitator only (not shown on the tablet)</h3>'+prow('thr','Capture threshold','mA',x.thr,0,200,5);
    h+=`<div class="toggles"><label class="tg">Pulse when captured<input type="checkbox" data-mech ${x.mech?'checked':''}></label></div><p class="note">Now: <b class="capt ${cc}">${esc(cs)}</b>. The tablet only shows spikes and complexes, so learners still have to feel for a pulse.</p>`}
-  if(x.mode!=='off'){h+='<h3>EtCO₂ on the defib</h3>'+prow('co2v','EtCO₂','kPa',S.v.etco2.toFixed(1),0,12,0.1)+`<div class="chips wrap">${[[1,'1.0 poor CPR'],[2,'2.0'],[3,'3.0 good CPR'],[4.5,'4.5 ROSC']].map(([v,l])=>`<button class="chip" data-co2="${v}">${l}</button>`).join('')}</div><p class="note">Changes over 10 seconds. Raise it when they get signs of life. ${S.co2?'':'Capnography is off, so this turns it on.'}</p>`}
+  if(x.mode!=='off'){h+='<h3>EtCO₂ on the defib</h3>'+prow('co2v','EtCO₂','kPa',S.v.etco2.toFixed(1),0,12,0.1)+`<div class="chips wrap">${[[1.5,'1.5 · poor CPR (<2)'],[2.5,'2.5 · good CPR (2–3)'],[4.5,'4.5 · ROSC']].map(([v,l])=>`<button class="chip" data-co2="${v}">${l}</button>`).join('')}</div><p class="note">Changes over 10 seconds. Raise it when they get signs of life. ${S.co2?'':'Capnography is off, so this turns it on.'}</p>`}
   $('#cDfb').innerHTML=h}
  function setCo2(v){v=Math.round(clamp(v,0,12)*10)/10;S.v={...S.v,etco2:v};S.ramp=10;let t='EtCO₂ '+v.toFixed(1)+' kPa';if(!S.co2){S.co2=true;t+=' (capnography on)'}publish();clearTimeout(setCo2.t);setCo2.t=setTimeout(()=>addLog(t),1200)}
  function relSet(id,at){S.released=S.released.filter(r=>r.id!==id);S.released.push({id,at})}

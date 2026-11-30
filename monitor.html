@@ -16,6 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js?v=2"></script>
 <script src="defib.js?v=1"></script>
+<script src="ruler.js?v=1"></script>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-database-compat.js"></script>
@@ -85,6 +86,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mshowH{display:flex;gap:10px;align-items:center;padding:5px 10px;background:#1b1f25;font-size:clamp(15px,2.4vh,22px)}
 .mshowH b{background:#3ee6f0;color:#000;padding:0 8px;border-radius:3px}
 .mshowH span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mshowH button.on{background:#5b4a00;border-color:#ffe14a}
 .mshowH button{background:#2c333c;border:1px solid #4b535d;border-radius:5px;padding:4px 12px;font-size:clamp(13px,2vh,17px)}
 .mshowB{flex:1;min-height:0;position:relative;overflow:hidden}
 .mshowB img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .2s;cursor:zoom-in}
@@ -225,7 +227,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     </div>
     <div class="trend" id="mTrendP" hidden><header><span>Vitals Trend</span><button type="button" id="mTrendX">Close ✕</button></header><div class="tw"><table><thead><tr><th>Time</th><th>HR</th><th>SpO₂</th><th>NBP</th><th>RR</th><th>EtCO₂</th></tr></thead><tbody id="mTrendB"></tbody></table></div></div>
     <div class="mshow" id="mShow" hidden>
-      <div class="mshowH"><b id="mShowK"></b><span id="mShowN"></span><button type="button" id="mShowX">Back to waveforms ✕</button></div>
+      <div class="mshowH"><b id="mShowK"></b><span id="mShowN"></span><button type="button" id="mRul">Ruler</button><button type="button" id="mCal">Calibrate</button><button type="button" id="mClr">Clear</button><button type="button" id="mShowX">Back to waveforms ✕</button></div>
       <div class="mshowB"><img id="mShowI" alt=""></div>
       <div class="mthumbs" id="mThumbs"></div>
     </div>
@@ -270,7 +272,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261130225216';
+const APP_V='20261130225826';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -283,12 +285,12 @@ if(code)LS.set('last',{c:code});
 /* auto-update and install support */
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
-  await Promise.all(['monitor.html','config.js?v=2','defib.js?v=1'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
+  await Promise.all(['monitor.html','config.js?v=2','defib.js?v=1','ruler.js?v=1'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
  chk();setInterval(chk,120000)})();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
 /* ---------- state shared with the controller ---------- */
-const RHY=['sinus','af','flutter','svt','vt','vf','asys','pea','chb','paced'];
+const RHY=['sinus','af','flutter','svt','vt','tdp','vf','asys','pea','chb','paced'];
 const K=['hr','spo2','sys','dia','rr','etco2','st'];
 const DEF={ts:0,rhythm:'sinus',hr:78,spo2:98,sys:124,dia:78,rr:14,etco2:5.0,st:0,pulse:true,ect:false,cpr:false,leads:true,probe:true,abp:false,co2:true,nbpAt:0,trans:0,sound:true,qrs:true,silenceAt:0,bed:'Resus 1',pt:'',lay:'std'};
 function adapt(s){
@@ -318,7 +320,7 @@ let offUntil=0,TR=LS.get('trend.'+code,[])||[],lastTr=0;
 let nbp={st:'none',sys:0,dia:0,map:0,at:0,start:0,hist:[]},nbpAuto=LS.get('nbpauto',0),cuffSnd=null;
 const now=()=>performance.now()/1000;
 function cur(k){const a=anim[k];if(!a)return T[k];const p=a.d<=0?1:Math.min(1,(performance.now()-a.t0)/a.d);if(p>=1){delete anim[k];return T[k];}return a.f+(a.to-a.f)*p;}
-const pulseOK=()=>DFcap()?DF.mech:(T.pulse&&!['vf','asys','pea'].includes(T.rhythm));
+const pulseOK=()=>DFcap()?DF.mech:(T.pulse&&!['vf','tdp','asys','pea'].includes(T.rhythm));
 const g=(u,c,a,w)=>{const d=(u-c)/w;return a*Math.exp(-0.5*d*d)};
 const sg=x=>1/(1+Math.exp(-x));
 const TAU=Math.PI*2;
@@ -330,7 +332,7 @@ function genBeats(upTo){
     const cp=DFcap(),r=cp?'paced':T.rhythm,hr=cp?DF.pace.rate:Math.max(10,cur('hr')),base=60/hr;
     const b={k:'n',p:true,pv:1,base};
     let rr=base;
-    if(r==='vf'||r==='asys'){b.k='x';rr=1;}
+    if(r==='vf'||r==='asys'||r==='tdp'){b.k='x';rr=1;}
     else if(r==='af'){rr=base*(0.62+Math.random()*0.76);b.p=false;}
     else if(r==='flutter'||r==='svt'){b.p=false;}
     else if(r==='vt'){b.k='vt';b.p=false;}
@@ -350,15 +352,20 @@ const LEADS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
 const LG={I:{p:.6,q:.5,r:.7,s:.6,t:.6,st:-.5,w:.6},II:{p:1,q:1,r:1,s:1,t:1,st:1,w:1},III:{p:.4,q:1.2,r:.5,s:1.2,t:.35,st:1.2,w:.5},
  aVR:{p:-.8,q:0,r:-.75,s:-.3,t:-.8,st:-.6,w:-.8},aVL:{p:.25,q:.5,r:.4,s:.8,t:.25,st:-1,w:.4},aVF:{p:.75,q:1,r:.8,s:1,t:.75,st:1.1,w:.8},
  V1:{p:.5,q:0,r:.25,s:3,t:-.35,st:-.3,w:-.8},V2:{p:.5,q:0,r:.45,s:3.2,t:1.1,st:-.4,w:-.6},V3:{p:.5,q:.2,r:.8,s:2.4,t:1.1,st:-.2,w:.3},
- V4:{p:.5,q:.5,r:1.3,s:1.8,t:1.1,st:0,w:.8},V5:{p:.5,q:.8,r:1.2,s:1,t:.9,st:.2,w:1},V6:{p:.5,q:.8,r:1,s:.6,t:.7,st:.3,w:1}};
+ V4:{p:.5,q:.5,r:1.3,s:1.8,t:1.1,st:0,w:.8},V5:{p:.5,q:.8,r:1.2,s:1,t:.9,st:.2,w:1},V6:{p:.5,q:.8,r:1,s:.6,t:.7,st:.3,w:1},
+ Pads:{p:.8,q:.8,r:1.25,s:1.2,t:.9,st:.8,w:1.15}};
+const DLEADS=['Pads','I','II','III'];let dfLead=DLEADS.includes(LS.get('dflead','Pads'))?LS.get('dflead','Pads'):'Pads';
+const curLead=()=>DFON()?(T.leads?dfLead:'Pads'):lead;
 let ecgSize=[0.5,1,2].includes(LS.get('ecgsize',1))?LS.get('ecgsize',1):1;
 let lead=LEADS.includes(LS.get('lead','II'))?LS.get('lead','II'):'II';
 function ecgV(t,dt){
-  const G=DFON()?LG.II:(LG[lead]||LG.II);
+  const CL=curLead(),G=LG[CL]||LG.II;
   if(!T.leads&&!DFON()) return 0;
   const r=DFcap()?'paced':T.rhythm;
   let v=0.015*Math.sin(TAU*0.23*t)+(Math.random()-0.5)*0.012;
-  if(r==='vf'){
+  if(CL==='Pads')v+=(Math.random()-0.5)*0.03+0.03*Math.sin(TAU*0.4*t);
+  if(r==='tdp'){const env=Math.sin(TAU*0.33*t);v+=(0.35+0.6*Math.abs(env))*Math.sign(env||1)*Math.sin(TAU*4.1*t)*(0.6+0.4*Math.abs(G.w));}
+  else if(r==='vf'){
     v+=(0.6+0.4*Math.abs(G.w))*0.4*(Math.sin(TAU*4.7*t)+0.6*Math.sin(TAU*6.3*t+Math.sin(t*1.3))+0.35*Math.sin(TAU*2.6*t+1))*(0.65+0.35*Math.sin(TAU*0.21*t));
   }else if(r!=='asys'){
     if(r==='af') v+=(Math.abs(G.p)+0.3)*0.035*(Math.sin(TAU*5.8*t)+0.7*Math.sin(TAU*7.9*t+2)+0.5*Math.sin(TAU*4.3*t));
@@ -431,11 +438,12 @@ function buildWaves(){
   slot('ecg',0,'#bHR');slot('pleth',0,'#bSP');slot('abp',0,'#bABP');slot('co2',0,'#bCO2');slot('resp',0,'#bRR');$('#nbpL').append($('#bNBP'));
   const el=$('#w-ecg .wl');el.classList.add('lead');el.id='ecgLab';el.title='Tap to change ECG lead';$('#w-ecg').classList.add('ecgw');$('#w-ecg').addEventListener('click',leadPop);setLeadLabel();
 }
-function setLeadLabel(){const l=$('#ecgLab');if(l){l.firstChild.textContent=lead;l.querySelector('small').textContent='x'+ecgSize}}
-function leadPop(e){e.stopPropagation();if(DFON())return;let p=$('#leadPop');if(p){p.remove();return}
+function setLeadLabel(){const l=$('#ecgLab');if(l){l.firstChild.textContent=curLead();l.querySelector('small').textContent='x'+ecgSize}}
+function leadPop(e){e.stopPropagation();let p=$('#leadPop');if(p){p.remove();return}
   p=document.createElement('div');p.className='leadpop';p.id='leadPop';
-  p.innerHTML=LEADS.map(x=>`<button type="button" data-l="${x}" class="${x===lead?'on':''}">${x}</button>`).join('')+[0.5,1,2].map(z=>`<button type="button" data-z="${z}" class="${z===ecgSize?'on':''}">Size x${z}</button>`).join('');
-  p.addEventListener('click',ev=>{ev.stopPropagation();const z=ev.target.closest('[data-z]');if(z){ecgSize=+z.dataset.z;LS.set('ecgsize',ecgSize);setLeadLabel();p.remove();return}const b=ev.target.closest('[data-l]');if(!b)return;lead=b.dataset.l;LS.set('lead',lead);setLeadLabel();p.remove();mevent('lead',{l:lead})});
+  const LL=DFON()?DLEADS:LEADS,cl=curLead();
+  p.innerHTML=LL.map(x=>`<button type="button" data-l="${x}" class="${x===cl?'on':''}">${x}</button>`).join('')+[0.5,1,2].map(z=>`<button type="button" data-z="${z}" class="${z===ecgSize?'on':''}">Size x${z}</button>`).join('');
+  p.addEventListener('click',ev=>{ev.stopPropagation();const z=ev.target.closest('[data-z]');if(z){ecgSize=+z.dataset.z;LS.set('ecgsize',ecgSize);setLeadLabel();p.remove();return}const b=ev.target.closest('[data-l]');if(!b)return;if(DFON()){dfLead=b.dataset.l;LS.set('dflead',dfLead)}else{lead=b.dataset.l;LS.set('lead',lead)}setLeadLabel();p.remove();mevent('lead',{l:lead})});
   $('#w-ecg').append(p);setTimeout(()=>document.addEventListener('click',function cl(){const q=$('#leadPop');if(q)q.remove();document.removeEventListener('click',cl)}),0)}
 function setupCanvas(c){
   const r=c.el.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
@@ -559,6 +567,7 @@ function alarms(){
   if(!T.leads&&!DFON()) a.push(['i','ECG LEADS OFF','hr']);
   else if(r==='asys') a.push(['r','*** ASYSTOLE','hr']);
   else if(r==='vf') a.push(['r','*** VFIB/VTACH','hr']);
+  else if(r==='tdp') a.push(['r','*** VTACH (TORSADES)','hr']);
   else if(r==='vt') a.push(['r','*** VTACH','hr']);
   else{
     if(hr<35) a.push(['r','*** EXTREME BRADY','hr']); else if(hr<50) a.push(['y',`** HR LOW ${Math.round(hr)} < 50`,'hr']);
@@ -580,7 +589,7 @@ function alarms(){
 function tick(){
   const d=new Date();$('#mClock').textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'  '+hm(d);
   const pk=pulseOK(),r=DFcap()?'paced':T.rhythm;
-  $('#nHR').textContent=!T.leads&&!DFON()?'-?-':r==='asys'?'0':r==='vf'?'---':String(Math.round(measHR()));
+  $('#nHR').textContent=!T.leads&&!DFON()?'-?-':r==='asys'?'0':(r==='vf'||r==='tdp')?'---':String(Math.round(measHR()));
   $('#nSP').textContent=(!T.probe||!pk)?'-?-':String(Math.round(cur('spo2')));
   $('#nPR').textContent=(!T.probe||!pk)?'-?-':String(Math.round(measHR()));
   for(const c of CH){if(!c.lab)continue;const t=c.on()?c.inop():'';c.lab.hidden=!t;c.lab.textContent=t;}
@@ -626,7 +635,7 @@ function tick(){
   $('#mDot').classList.toggle('ok',linked&&T.ts>0);
   $('#mSndL').textContent=localMute?'Sound off':'Sound on';$('#mSnd').classList.toggle('on',localMute);
   if(T.ts&&Date.now()-lastTr>=60000){lastTr=Date.now();trendRow('')}
-  resRender();dfbRender();if(DFON()&&(DFON()+'|'+pulseOK())!==lastLaySig){lastLaySig=DFON()+'|'+pulseOK();layout()}
+  setLeadLabel();resRender();dfbRender();if(DFON()&&(DFON()+'|'+pulseOK())!==lastLaySig){lastLaySig=DFON()+'|'+pulseOK();layout()}
   if(soundOK()&&DF.mode==='defib'&&Dfb.st()==='charged')tone(1050,0.3,0,0.18,'sine');
 }
 function ac(){
@@ -785,7 +794,12 @@ $('#mMain').onclick=()=>{layLocal='std';LS.set('layout','std');resOpen=false;$('
 $('#mRes').onclick=()=>{resOpen=!resOpen;resRender();};
 $('#mShowX').onclick=()=>{resOpen=false;resRender();};
 $('#mThumbs').onclick=e=>{const b=e.target.closest('[data-id]');if(b){sel=b.dataset.id;resRender()}};
-$('#mShowI').onclick=e=>{const im=e.currentTarget,r=im.getBoundingClientRect();im.style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`;im.classList.toggle('zoom')};
+const mRuler=window.Ruler?Ruler($('.mshowB'),$('#mShowI'),{id:()=>sel,kind:()=>{const m=smedia.find(x=>x.id===sel);return m?m.kind:''}}):null;
+$('#mShowI').addEventListener('transitionend',()=>mRuler&&mRuler.draw());
+$('#mRul').onclick=()=>{if(!mRuler)return;mRuler.set(!mRuler.isOn());$('#mRul').classList.toggle('on',mRuler.isOn())};
+$('#mCal').onclick=()=>{if(!mRuler)return;mRuler.calibrate();$('#mRul').classList.add('on')};
+$('#mClr').onclick=()=>mRuler&&mRuler.clear();
+$('#mShowI').onclick=e=>{if(mRuler&&mRuler.isOn())return;const im=e.currentTarget,r=im.getBoundingClientRect();im.style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`;im.classList.toggle('zoom')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audioOn){ac();wake();}});
 connect();
 }
