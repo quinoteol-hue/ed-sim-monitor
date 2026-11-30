@@ -249,7 +249,7 @@ button{cursor:pointer}
   <div class="sbox live" id="hLive" hidden><h2>Sessions running now</h2><p>Tap what this device should be. No code or QR needed.</p><div id="hList"></div></div>
   <div class="sess">
     <div class="sbox"><h2>Run a scenario</h2><p>Start on the phone you'll control from. The session is named after the patient. Other devices then see it in "Sessions running now".</p><input id="hNewName" class="hname" maxlength="16" placeholder="Patient name (optional)" autocomplete="off" aria-label="Patient name for the new session"><button class="btn pri big" id="hStart" type="button">Start a new session</button><p class="note" id="hMine" hidden></p></div>
-    <div class="sbox"><h2>Join a session</h2><p>Type the patient's name shown on the controller, then choose what this device is.</p><form id="hJoin" autocomplete="off"><input id="hCode" maxlength="20" placeholder="Patient name" autocapitalize="characters" spellcheck="false" aria-label="Session code"><div class="jbtns"><button class="btn" data-join="monitor">Monitor</button><button class="btn" data-join="results">Results</button><button class="btn" data-join="control">Controller</button></div></form></div>
+    <div class="sbox"><h2>Join a session</h2><p>Type the patient's name shown on the controller, then choose what this device is.</p><form id="hJoin" autocomplete="off"><input id="hCode" maxlength="20" placeholder="Patient name" autocapitalize="characters" spellcheck="false" aria-label="Patient name"><div class="jbtns"><button class="btn" data-join="monitor">Monitor</button><button class="btn" data-join="results">Results</button><button class="btn" data-join="control">Controller</button></div></form></div>
   </div>
   <div class="roles">
     <div class="role">
@@ -267,7 +267,7 @@ button{cursor:pointer}
   </div>
   <div class="status"><span class="dot wait" id="hDot"></span><span id="hStatus">Connecting…</span></div>
   <div class="how">
-    <div><b>1 · Start on your phone</b>Tap "Start a new session". Scan the QR codes with the tablet and the computer, or type the code on them.</div>
+    <div><b>1 · Start on your phone</b>Tap "Start a new session". On the tablet and the computer, tap the patient's name under "Sessions running now". QR codes are there too if you prefer.</div>
     <div><b>2 · Pick a role on each</b>On the tablet, tap "Tap to start" so alarms and beeps can sound.</div>
     <div><b>Only two devices?</b>Skip the computer. Results then open on the monitor tablet, over the waveforms, and the numbers stay visible.</div>
     <div><b>3 · Images stay on your phone</b>Your image library is saved on the controller phone. An image only goes to the other screens when you release it, and it is deleted when you end the session. Anonymised images only.</div>
@@ -387,7 +387,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',patient:'SIM PATIENT',pinfo:''});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130193555';
+const APP_V='20261130193835';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
