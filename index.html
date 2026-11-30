@@ -125,9 +125,24 @@ button{cursor:pointer}
 .empty{color:var(--mut);font-size:15px;padding:12px 0}
 
 /* monitor: always dark */
-.mon{position:fixed;inset:0;background:#000;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;font-family:"Barlow Condensed",Barlow,sans-serif;user-select:none;color-scheme:dark}
+.mon{position:fixed;inset:0;background:#000;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;font-family:"Barlow Condensed",Barlow,sans-serif;user-select:none;color-scheme:dark}
 .mtop{display:flex;align-items:center;gap:14px;padding:6px 12px;background:#0d1a2b;font-size:clamp(14px,1.8vw,19px);white-space:nowrap}
 .mtop .mpt{color:#9fb3c8}
+.mkeys{display:flex;gap:4px;padding:5px;background:#10151d;overflow-x:auto;border-top:1px solid #2a3442}
+.mkeys button{flex:1 1 0;min-width:84px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(#3b4452,#252c37);border:1px solid #4a5566;border-bottom-color:#161b22;color:#f2f5f8;border-radius:4px;font:500 clamp(12px,1.35vw,15px)/1.1 Barlow,sans-serif;padding:4px 6px;white-space:nowrap}
+.mkeys svg{width:24px;height:24px}
+.mkeys button.on{background:linear-gradient(#6b5a12,#463a08);border-color:#b39a2a}
+.mkeys button.rbtn{background:linear-gradient(#155072,#0c3048);border-color:#3fd7ff}
+.malarm.paused{background:#3a3f48;color:#ffd23f;border:1px solid #ffd23f}
+.mkeys button:active{filter:brightness(1.3)}
+.mon.big .mbody{grid-template-columns:minmax(0,1fr)}
+.mon.big:not(.resopen) .waves{display:none}
+.mon.big.resopen .mbody{grid-template-columns:minmax(0,1fr) minmax(170px,27%)}
+.mon.big:not(.resopen) .nums{grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mon.big:not(.resopen) .nums .nb{border-right:1px solid #1d2733}
+.mon.big:not(.resopen) .nums .nb strong{font-size:clamp(90px,17vw,240px)}
+.mon.big .mbot{height:clamp(150px,34vh,300px)}
+.mon.big .mbot .nb strong{font-size:clamp(60px,10vw,150px)}
 .malarm{flex:1;text-align:center;font-weight:700;letter-spacing:.02em;border-radius:4px;padding:2px 10px;overflow:hidden;text-overflow:ellipsis}
 .malarm.l3{background:var(--bad);color:#fff;animation:fl 1s steps(2) infinite}
 .malarm.l2{background:var(--warn);color:#000}
@@ -289,7 +304,7 @@ button{cursor:pointer}
 
 <!-- MONITOR -->
 <section id="v-monitor" class="view mon" hidden>
-  <div class="mtop"><span id="mBed">Resus 1</span><span class="mpt">SIM PATIENT · Adult</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><button id="mResBtn" class="msil rbtn" hidden>Results</button><button id="mSil" class="msil">Silence</button><span id="mClock">--:--</span></div>
+  <div class="mtop"><span id="mBed">Resus 1</span><span class="mpt">SIM PATIENT · Adult</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><span id="mClock">--:--</span></div>
   <div class="mbody">
     <div class="waves" id="mWaves"><canvas id="mCv"></canvas><div class="wl" style="top:0;color:var(--hr)">II</div><div class="wl" style="top:33.3%;color:var(--sp)">Pleth</div><div class="wl" style="top:66.6%;color:var(--co)">CO₂</div><div class="mres" id="mRes" hidden><div class="mrcap"><span id="mResCap"></span><button id="mResClose" class="msil">Back to waveforms ✕</button></div><div class="mrview"><img id="mResImg" alt=""></div><div class="mrthumbs" id="mResThumbs"></div></div></div>
     <div class="nums">
@@ -303,6 +318,7 @@ button{cursor:pointer}
     <div class="nb rr" id="nRR"><b>RR</b><i>rpm</i><strong>--</strong></div>
     <div class="nb tp" id="nTP"><b>Temp</b><i>°C</i><strong>--</strong></div>
   </div>
+  <div class="mkeys"><button id="mSil" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg><span>Silence</span></button><button id="mPause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M10.5 9v5M13.5 9v5"/></svg><span>Pause Alarms</span></button><button id="mNbp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 13l3-3M12 6V4M9 4h6"/></svg><span>Start NBP</span></button><button id="mAuto" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>NBP Auto: Off</span></button><button id="mBig" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15V9l-1.5 1M11 9h2.5v3H11v3h2.5M16.5 9H19v6h-2.5M17 12h2"/></svg><span>Big Numerics</span></button><button id="mResBtn" class="rbtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span>Results</span></button><button id="mHome" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Main Screen</span></button></div>
   <div id="mStart" class="mstart"><button type="button">Tap to start monitor</button><p>Turns on sound and full screen.</p></div>
 </section>
 
@@ -407,13 +423,13 @@ function setLink(s){link=s;const map={ok:['ok','Linked. Changes on the controlle
 /* ---------- MONITOR ---------- */
 const Mon=(()=>{
  let on=false,raf=0,cv,cx,W=0,H=0,pps=100,x=0,lastT=0,prevY=[null,null,null],beats=[],nextBeat=0,beepUpTo=0,timer=0;
- let from={...S.v},to={...S.v},t0=0,dur=0,lastSeq=-1,lastNibp=-1,nibpOut=null,nibpDue=0,actx=null,silUntil=0,lastAl=0,alIdx=0;
+ let from={...S.v},to={...S.v},t0=0,dur=0,lastSeq=-1,lastNibp=-1,nibpOut=null,nibpDue=0,nibpLocal=false,nibpAuto=LS.get('nbpauto',0),pauseUntil=0,big=!!LS.get('bigview',false),actx=null,silUntil=0,lastAl=0,alIdx=0;
  const cur=k=>{const p=dur?Math.min(1,(performance.now()-t0)/dur):1;return from[k]+(to[k]-from[k])*p};
  subs.push(()=>{
   if(S.seq===lastSeq)return;const first=lastSeq<0;lastSeq=S.seq;
   const snap={};for(const p of P)snap[p.k]=first?S.v[p.k]:cur(p.k);
   from=snap;to={...S.v};t0=performance.now();dur=first?0:S.ramp*1000;
-  if(S.nibp.at!==lastNibp){const was=lastNibp;lastNibp=S.nibp.at;if(S.nibp.at){if(was<0)nibpOut={...S.nibp};else{nibpDue=performance.now()+12000}}}
+  if(S.nibp.at!==lastNibp){const was=lastNibp;lastNibp=S.nibp.at;if(S.nibp.at){if(was<0)nibpOut={...S.nibp};else{nibpDue=performance.now()+12000;nibpLocal=false}}}
   $('#mBed').textContent=S.bed;
  });
  function lastBeats(ts){let a=null,b=null;for(let i=beats.length-1;i>=0;i--){if(beats[i]<=ts){if(a===null)a=beats[i];else{b=beats[i];break}}}return[a,b]}
@@ -462,8 +478,10 @@ const Mon=(()=>{
   return a.sort((p,q)=>q[0]-p[0])}
  function setNum(id,txt,lvl){const el=$('#'+id);el.querySelector('strong').textContent=txt;el.classList.toggle('al2',lvl===2);el.classList.toggle('al3',lvl===3)}
  function tick(){const now=performance.now(),pulse=hasPulse(),r=S.rhythm;
-  if(nibpDue&&now>=nibpDue){nibpDue=0;nibpOut={...S.nibp}}
-  const al=S.alarms?alarms():[],lv={};for(const[l,,k]of al)lv[k]=Math.max(lv[k]||0,l);
+  if(nibpDue&&now>=nibpDue){nibpDue=0;nibpOut=nibpLocal?{sys:Math.round(cur('sys')),dia:Math.round(cur('dia')),at:Date.now()}:{...S.nibp}}
+  if(nibpAuto&&!nibpDue&&Date.now()-(nibpOut?.at||0)>=nibpAuto*60000)startNibp(true);
+  $('#mNbp span').textContent=nibpDue?'Stop NBP':'Start NBP';$('#mNbp').classList.toggle('on',!!nibpDue);
+  const paused=Date.now()<pauseUntil,al=S.alarms&&!paused?alarms():[],lv={};for(const[l,,k]of al)lv[k]=Math.max(lv[k]||0,l);
   const hr=r==='vf'?'---':r==='asystole'?'0':String(Math.round(cur('hr')));
   setNum('nHR',hr,lv.hr);setNum('nSP',pulse?String(Math.round(cur('spo2'))):'-?-',lv.sp);
   setNum('nCO',cur('rr')<1?'0.0':cur('etco2').toFixed(1),lv.co);setNum('nRR',String(Math.round(cur('rr'))),lv.rr);setNum('nTP',cur('temp').toFixed(1),0);
@@ -471,20 +489,24 @@ const Mon=(()=>{
   if(nibpDue){bp.querySelector('strong').textContent='···';$('#nBPm').textContent='measuring';$('#nBPt').textContent='NBP in progress'}
   else if(nibpOut){const ok=pulse&&nibpOut.sys>20;bp.querySelector('strong').textContent=ok?`${Math.round(nibpOut.sys)}/${Math.round(nibpOut.dia)}`:'---/---';$('#nBPm').textContent=ok?`(${Math.round((nibpOut.sys+2*nibpOut.dia)/3)})`:'(---)';$('#nBPt').textContent=ok?'at '+hm(nibpOut.at):'NBP failed'}
   bp.classList.toggle('al2',lv.bp===2);
-  const ma=$('#mAlarm');if(al.length){alIdx=(alIdx+1)%(al.length*4);const top=al[Math.floor(alIdx/4)%al.length];ma.textContent=(top[0]===3?'*** ':'** ')+top[1];ma.className='malarm l'+top[0]}else{ma.textContent='';ma.className='malarm'}
-  const sil=Date.now()<silUntil;$('#mSil').classList.toggle('on',sil);$('#mSil').textContent=sil?'Silenced '+Math.ceil((silUntil-Date.now())/1000)+'s':'Silence';
+  const ma=$('#mAlarm');if(al.length){alIdx=(alIdx+1)%(al.length*4);const top=al[Math.floor(alIdx/4)%al.length];ma.textContent=(top[0]===3?'*** ':'** ')+top[1];ma.className='malarm l'+top[0]}else if(paused){const s=Math.ceil((pauseUntil-Date.now())/1000);ma.textContent=`Alarms paused ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;ma.className='malarm paused'}else{ma.textContent='';ma.className='malarm'}
+  $('#mPause').classList.toggle('on',paused);$('#mPause span').textContent=paused?'Alarms On':'Pause Alarms';
+  const sil=Date.now()<silUntil;$('#mSil').classList.toggle('on',sil);$('#mSil span').textContent=sil?'Silenced '+Math.ceil((silUntil-Date.now())/1000)+' s':'Silence';
   if(actx&&al.length&&!sil){const t=Date.now(),hi=al[0][0]===3;if(t-lastAl>(hi?4000:10000)){lastAl=t;if(hi)[0,0.15,0.3,0.6,0.75].forEach(d=>tone(980,0.11,0.12,d));else[0,0.2,0.4].forEach(d=>tone(700,0.15,0.09,d))}}
   $('#mClock').textContent=hm(Date.now());resRender()}
  const mp=makePicker();let resOpen=false;
- function resRender(){const btn=$('#mResBtn'),pan=$('#mRes');if(!resOnMonitor()){btn.hidden=true;pan.hidden=true;return}
+ function resRender(){const btn=$('#mResBtn'),pan=$('#mRes');if(!resOnMonitor()){btn.hidden=true;pan.hidden=true;$('#v-monitor').classList.remove('resopen');return}
   const{due,pend,sel,bumped}=mp.pick();if(bumped)resOpen=true;if(S.blank||!sel)resOpen=false;
-  btn.hidden=!(due.length||pend.length);btn.textContent=`Results (${due.length})`+(pend.length?' · pending':'');
-  pan.hidden=!resOpen;if(!resOpen)return;
+  btn.hidden=!(due.length||pend.length);btn.querySelector('span').textContent=`Results (${due.length})`+(pend.length?' · pending':'');
+  pan.hidden=!resOpen;$('#v-monitor').classList.toggle('resopen',resOpen);if(!resOpen)return;
   const m=mediaById(sel),r=due.find(d=>d.id===sel),im=$('#mResImg');
   const s=src(m);if(im.dataset.id!==sel){im.dataset.id=sel;im.classList.remove('zoom')}if(s&&im.getAttribute('src')!==s)im.src=s;
   $('#mResCap').innerHTML=`${esc(m?.name||'Untitled')}<small>${esc(m?.kind||'')}${r?' · released '+hm(r.at):''}</small>`;
   $('#mResThumbs').innerHTML=due.length>1?due.map(d=>`<button data-id="${esc(d.id)}" class="${d.id===sel?'on':''}"><img src="${esc(src(d.m))}" alt="${esc(d.m.name||'')}"></button>`).join(''):''}
  subs.push(resRender);
+ function mevent(type,extra){if(fdb&&code)sref('mevents').push({t:Date.now(),type,...(extra||{})}).catch(()=>{})}
+ function startNibp(auto){nibpDue=performance.now()+12000;nibpLocal=true;tick();mevent('nbp',{auto:!!auto})}
+ function keys(){$('#mAuto span').textContent='NBP Auto: '+(nibpAuto?nibpAuto+' min':'Off');$('#mAuto').classList.toggle('on',!!nibpAuto);$('#mBig span').textContent=big?'Waveforms':'Big Numerics';$('#v-monitor').classList.toggle('big',big)}
  function start(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
   try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
   try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}
@@ -492,7 +514,12 @@ const Mon=(()=>{
  return{init(){cv=$('#mCv');cx=cv.getContext('2d');const ro=new ResizeObserver(resize);ro.observe($('#mWaves'));$('#mStart').addEventListener('click',start);
   $('#mResBtn').addEventListener('click',()=>{resOpen=!resOpen;resRender()});$('#mResClose').addEventListener('click',()=>{resOpen=false;resRender()});
   $('#mResThumbs').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){mp.set(b.dataset.id);resRender()}});
-  $('#mResImg').addEventListener('click',e=>{const im=e.currentTarget,r=im.getBoundingClientRect();im.style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`;im.classList.toggle('zoom')});$('#mSil').addEventListener('click',()=>{silUntil=Date.now()<silUntil?0:Date.now()+120000;tick()})},
+  $('#mResImg').addEventListener('click',e=>{const im=e.currentTarget,r=im.getBoundingClientRect();im.style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`;im.classList.toggle('zoom')});$('#mSil').addEventListener('click',()=>{silUntil=Date.now()<silUntil?0:Date.now()+120000;tick();if(silUntil)mevent('silence')});
+  $('#mNbp').addEventListener('click',()=>{if(nibpDue){nibpDue=0;tick()}else startNibp(false)});
+  const AUTOS=[0,1,3,5,10,15];$('#mAuto').addEventListener('click',()=>{nibpAuto=AUTOS[(AUTOS.indexOf(nibpAuto)+1)%AUTOS.length];LS.set('nbpauto',nibpAuto);keys();mevent('nbpauto',{min:nibpAuto})});
+  $('#mBig').addEventListener('click',()=>{big=!big;LS.set('bigview',big);keys()});
+  $('#mPause').addEventListener('click',()=>{pauseUntil=Date.now()<pauseUntil?0:Date.now()+180000;tick();mevent(pauseUntil?'pause':'unpause')});
+  $('#mHome').addEventListener('click',()=>{big=false;LS.set('bigview',false);resOpen=false;keys();resRender()});keys()},
   show(){if(on)return;on=true;resize();lastT=0;raf=requestAnimationFrame(frame);timer=setInterval(tick,500);tick()},
   hide(){on=false;cancelAnimationFrame(raf);clearInterval(timer)},res(){if(on)resRender()}};
 })();
@@ -625,7 +652,7 @@ const Ctl=(()=>{
   $('#cCopy').addEventListener('click',async()=>{const t0=LOG[0]?.t||0;const txt=LOG.map(e=>{const s=Math.round((e.t-t0)/1000);return `${hm(e.t)} (+${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}) ${e.text}`}).join('\n');try{await navigator.clipboard.writeText(txt);toast('Log copied')}catch(err){toast('Copy is blocked here. Select the log text instead.')}});
   $('#cNew').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()-newArm>3000){newArm=Date.now();b.textContent='Tap again to reset';setTimeout(()=>b.textContent='Reset scenario',3000);return}
    newArm=0;b.textContent='Reset scenario';const n=PRESETS[0];S.v={...n.v};S.rhythm=n.rhythm;S.pulse=true;S.st=false;S.ramp=0;S.released=[];S.showing=null;S.blank=false;S.nibp={sys:n.v.sys,dia:n.v.dia,at:Date.now()};
-   LOG=[];dirty=false;D=fromS();publish();if(fdb){sref('images').remove().catch(()=>{});sref('imeta').remove().catch(()=>{});uploaded.clear()}addLog('Scenario reset');renderVit();renderLog();toast('Scenario reset')});
+   LOG=[];dirty=false;D=fromS();publish();if(fdb){sref('images').remove().catch(()=>{});sref('imeta').remove().catch(()=>{});sref('mevents').remove().catch(()=>{});uploaded.clear()}addLog('Scenario reset');renderVit();renderLog();toast('Scenario reset')});
   let endArm=0;$('#cEnd').addEventListener('click',async e=>{const b=e.currentTarget;if(Date.now()-endArm>3000){endArm=Date.now();b.textContent='Tap again to end';setTimeout(()=>b.textContent='End session',3000);return}
    try{if(fdb)await sref('').remove()}catch(err){}LS.set('mine',null);LS.set('log.'+code,null);location.href=location.pathname});
   setInterval(()=>{if(role==='control'&&tab==='res'&&S.released.some(r=>r.at>Date.now()-1500))renderRes()},1000)}
@@ -672,6 +699,7 @@ function announce(){if(!fdb||!code)return;const r=sref('peers/'+deviceId);r.onDi
  let had=false;
  sref('state').on('value',s=>{const v=s.val();if(v){had=true;applyState(v)}else if(had){setLink('ended')}else if(role==='control'){publish();addLog('Session started')}},e=>{setLink('off');toast('No access to this session')});
  sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||''),kind:String(m.kind||''),at:Number(m.at)||0}));uploaded=new Set(smedia.map(m=>m.id));mediaLoaded=true;changed();Ctl.onMedia();Mon.res()});
+ if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):null;if(txt)addLog(txt)})}
  sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({sameTab:id===deviceId,presence:{role:String(p.role||'')}}));Ctl.peers(PEERS);Mon.res()});
 })();
 }
