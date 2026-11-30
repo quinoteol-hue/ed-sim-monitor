@@ -153,6 +153,7 @@ button{cursor:pointer}
 .mbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,27%);min-height:0}
 .waves{position:relative;min-height:0;border-right:1px solid #1d2733}
 .waves canvas{position:absolute;inset:0;width:100%;height:100%}
+.coax{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,210,63,.28);pointer-events:none}.coax span{position:absolute;right:8px;top:-9px;font-size:13px;color:#ffd23f;background:#000;padding:0 4px;opacity:.85}
 .wl{position:absolute;left:8px;font-size:clamp(14px,1.8vw,20px);font-weight:600;padding-top:4px}
 .nums{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));min-height:0}
 .nb{position:relative;padding:6px 10px;border-bottom:1px solid #1d2733;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
@@ -165,7 +166,7 @@ button{cursor:pointer}
 .nb.hr{color:var(--hr)}.nb.sp{color:var(--sp)}.nb.co{color:var(--co)}.nb.bp{color:var(--bp)}.nb.tp{color:var(--tp)}.nb.rr{color:var(--co)}
 .nb.al2{background:#3d3000}.nb.al3{animation:nfl 1s steps(2) infinite}
 @keyframes nfl{0%{background:#6d0f12}50%{background:#000}}
-.mbot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);border-top:1px solid #1d2733;height:clamp(96px,22vh,170px)}
+.mbot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);border-top:1px solid #1d2733;height:clamp(96px,22vh,170px)}
 .mbot .nb{border-bottom:0;border-right:1px solid #1d2733}
 .mbot .nb strong{font-size:clamp(36px,6.4vw,84px)}
 .mstart{position:absolute;inset:0;background:rgba(0,0,0,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:3;font-family:Barlow,sans-serif}
@@ -310,7 +311,7 @@ button{cursor:pointer}
 <section id="v-monitor" class="view mon" hidden>
   <div class="mtop"><span id="mBed">Resus 1</span><span class="mpt" id="mPt">SIM PATIENT</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><span id="mClock">--:--</span></div>
   <div class="mbody">
-    <div class="waves" id="mWaves"><canvas id="mCv"></canvas><div class="wl" style="top:0;color:var(--hr)">II</div><div class="wl" style="top:33.3%;color:var(--sp)">Pleth</div><div class="wl" style="top:66.6%;color:var(--co)">CO₂</div><div class="mres" id="mRes" hidden><div class="mrcap"><span id="mResCap"></span><button id="mResClose" class="msil">Back to waveforms ✕</button></div><div class="mrview"><img id="mResImg" alt=""></div><div class="mrthumbs" id="mResThumbs"></div></div></div>
+    <div class="waves" id="mWaves"><canvas id="mCv"></canvas><div class="wl" style="top:0;color:var(--hr)">II</div><div class="wl" style="top:33.3%;color:var(--sp)">Pleth</div><div class="wl" style="top:66.6%;color:var(--co)">CO₂</div><div class="coax" style="top:71.27%"><span id="mCoTop">8.0</span></div><div class="coax" style="top:95.23%"><span>0</span></div><div class="mres" id="mRes" hidden><div class="mrcap"><span id="mResCap"></span><button id="mResClose" class="msil">Back to waveforms ✕</button></div><div class="mrview"><img id="mResImg" alt=""></div><div class="mrthumbs" id="mResThumbs"></div></div></div>
     <div class="nums">
       <div class="nb hr" id="nHR"><b>HR</b><i>bpm</i><span class="lim">120<br>50</span><strong>--</strong></div>
       <div class="nb sp" id="nSP"><b>SpO₂</b><i>%</i><span class="lim">100<br>90</span><strong>--</strong></div>
@@ -320,7 +321,6 @@ button{cursor:pointer}
   <div class="mbot">
     <div class="nb bp" id="nBP"><b>NBP</b><i>mmHg</i><small id="nBPt">--</small><strong>--/--</strong><em id="nBPm">(--)</em></div>
     <div class="nb rr" id="nRR"><b>RR</b><i>rpm</i><strong>--</strong></div>
-    <div class="nb tp" id="nTP"><b>Temp</b><i>°C</i><strong>--</strong></div>
   </div>
   <div class="mkeys"><button id="mSil" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg><span>Silence</span></button><button id="mPause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M10.5 9v5M13.5 9v5"/></svg><span>Pause Alarms</span></button><button id="mNbp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 13l3-3M12 6V4M9 4h6"/></svg><span>Start NBP</span></button><button id="mAuto" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>NBP Auto: Off</span></button><button id="mBig" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15V9l-1.5 1M11 9h2.5v3H11v3h2.5M16.5 9H19v6h-2.5M17 12h2"/></svg><span>Big Numerics</span></button><button id="mResBtn" class="rbtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span>Results</span></button><button id="mHome" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Main Screen</span></button></div>
   <div id="mStart" class="mstart"><button type="button">Tap to start monitor</button><p>Turns on sound and full screen.</p></div>
@@ -358,7 +358,7 @@ const P=[
  {k:'sys',l:'Systolic',u:'mmHg',min:0,max:260,st:2},
  {k:'dia',l:'Diastolic',u:'mmHg',min:0,max:160,st:2},
  {k:'etco2',l:'EtCO₂',u:'kPa',min:0,max:12,st:0.1},
- {k:'temp',l:'Temp',u:'°C',min:30,max:43,st:0.1}];
+ {k:'temp',l:'Temp',u:'°C · say it, not on monitor',min:30,max:43,st:0.1}];
 const fmt=(p,v)=>p.st<1?Number(v).toFixed(1):String(Math.round(v));
 const pv=(hr,spo2,rr,sys,dia,etco2,temp)=>({hr,spo2,rr,sys,dia,etco2,temp});
 const PRESETS=[
@@ -453,13 +453,20 @@ const Mon=(()=>{
   for(const bt of[a,b])if(bt!==null)v+=beat(ts-bt,k,wide,hasP,S.st);
   if(r==='af')v+=0.05*Math.sin(ts*37)+0.03*Math.sin(ts*58+1);
   if(r==='chb')v+=0.13*g(ts%0.8,0.08,0.025);
-  return v}
+  return v+0.025*Math.sin(ts*1.3)+0.008*(Math.random()-0.5)}
  const hasPulse=()=>S.pulse&&!NOPULSE.includes(S.rhythm);
- function pleth(ts){if(!hasPulse())return 0.01*Math.sin(ts*2);const amp=clamp(cur('sys')/120,0.2,1.1),[a,b]=lastBeats(ts-0.32);let v=0;
-  for(const bt of[a,b])if(bt!==null){const t=ts-0.32-bt;if(t>=0&&t<1.2)v+=amp*(g(t,0.13,0.06)+0.35*g(t,0.36,0.07))}return v}
- function capno(ts){const rr=cur('rr');if(rr<1)return 0;const T=60/rr,ph=(ts%T)/T,e=clamp(cur('etco2')/8,0,1.3);let v;
-  if(ph<0.06)v=ph/0.06*0.88;else if(ph<0.55)v=0.88+0.12*(ph-0.06)/0.49;else if(ph<0.6)v=1-(ph-0.55)/0.05;else v=0;return v*e}
- const ROWS=[{f:ecg,c:'#3cff8a',lo:-0.55,hi:1.25},{f:pleth,c:'#3fd7ff',lo:-0.1,hi:1.4},{f:capno,c:'#ffd23f',lo:-0.05,hi:1.15}];
+ /* pleth: steep systolic upstroke, rounded peak, dicrotic notch on the downslope, slow diastolic run-off into the next beat */
+ function pwave(t,rr){if(t<0||t>2.5)return 0;const up=1/(1+Math.exp(-(t-0.07)/0.016));const tau=clamp(0.38*rr,0.16,0.6);
+  const dn=t<0.13?1:Math.exp(-(t-0.13)/tau);const nt=0.27+0.08*Math.min(rr,1.2);return up*dn-0.10*g(t,nt,0.022)+0.08*g(t,nt+0.06,0.035)}
+ function pleth(ts){if(!hasPulse())return 0.008*Math.sin(ts*2);const hr=Math.max(cur('hr'),5),rr=60/hr,perf=clamp(cur('sys')/110,0.25,1),resp=cur('rr')>0?1+0.05*Math.sin(2*Math.PI*ts*cur('rr')/60):1,tt=ts-0.25;let v=0;
+  for(const bt of beats)if(bt<=tt&&tt-bt<2.5)v+=pwave(tt-bt,rr);return v*perf*resp}
+ /* capnogram in kPa against a fixed scale: phase II rise, phase III alveolar plateau whose end-tidal point equals the etCO2 number, sharp inspiratory downstroke, zero baseline */
+ const coScale=()=>cur('etco2')>7.5?10:8;
+ function capno(ts){const rr=cur('rr');if(rr<1)return 0;const T=60/rr,ph=(ts%T)/T,e=clamp(cur('etco2'),0,12),sc=coScale(),steep=e>=7;let v;
+  if(steep){if(ph<0.58)v=e*Math.pow(ph/0.58,0.55);else if(ph<0.62)v=e*(1-(ph-0.58)/0.04);else v=0}
+  else if(ph<0.07)v=e*0.9*Math.sin(Math.PI/2*ph/0.07);else if(ph<0.58)v=e*(0.9+0.1*(ph-0.07)/0.51);else if(ph<0.62)v=e*(1-(ph-0.58)/0.04);else v=0;
+  return v/sc}
+ const ROWS=[{f:ecg,c:'#3cff8a',lo:-0.55,hi:1.25},{f:pleth,c:'#3fd7ff',lo:-0.05,hi:1.2},{f:capno,c:'#ffd23f',lo:-0.03,hi:1}];
  function schedule(T){const r=S.rhythm,hr=cur('hr');
   if(r==='vf'||r==='asystole'||hr<5){nextBeat=T;return}
   if(nextBeat<T-1)nextBeat=T;
@@ -490,7 +497,7 @@ const Mon=(()=>{
   const paused=Date.now()<pauseUntil,al=S.alarms&&!paused?alarms():[],lv={};for(const[l,,k]of al)lv[k]=Math.max(lv[k]||0,l);
   const hr=r==='vf'?'---':r==='asystole'?'0':String(Math.round(cur('hr')));
   setNum('nHR',hr,lv.hr);setNum('nSP',pulse?String(Math.round(cur('spo2'))):'-?-',lv.sp);
-  setNum('nCO',cur('rr')<1?'0.0':cur('etco2').toFixed(1),lv.co);setNum('nRR',String(Math.round(cur('rr'))),lv.rr);setNum('nTP',cur('temp').toFixed(1),0);
+  $('#mCoTop').textContent=coScale().toFixed(1)+' kPa';setNum('nCO',cur('rr')<1?'0.0':cur('etco2').toFixed(1),lv.co);setNum('nRR',String(Math.round(cur('rr'))),lv.rr);
   const bp=$('#nBP');
   if(nibpDue){bp.querySelector('strong').textContent='···';$('#nBPm').textContent='measuring';$('#nBPt').textContent='NBP in progress'}
   else if(nibpOut){const ok=pulse&&nibpOut.sys>20;bp.querySelector('strong').textContent=ok?`${Math.round(nibpOut.sys)}/${Math.round(nibpOut.dia)}`:'---/---';$('#nBPm').textContent=ok?`(${Math.round((nibpOut.sys+2*nibpOut.dia)/3)})`:'(---)';$('#nBPt').textContent=ok?'at '+hm(nibpOut.at):'NBP failed'}
