@@ -97,6 +97,7 @@ button{cursor:pointer}
 .prm output{grid-area:o;text-align:center;font:700 28px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .prm input[type=range]{grid-area:r;width:100%;accent-color:var(--acc);height:28px}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+#cDelay{flex-wrap:wrap}#cDelay button{flex:1 0 25%;border-bottom:1px solid var(--line)}
 .seg button{flex:1;border:0;background:transparent;padding:10px 4px;min-height:44px;font-weight:600;color:var(--mut);border-right:1px solid var(--line);white-space:nowrap}
 .seg button:last-child{border-right:0}
 .seg button.on{background:var(--accbg);color:var(--acc)}
@@ -320,7 +321,8 @@ html.dark-dev,html.dark-dev body{background:#000}
     <h3>When I release, show it</h3><div id="cDelay" class="seg"></div>
     <h3>Once it's released</h3><div id="cOpen" class="seg"></div>
     <h3>Library</h3><div id="cMedia"></div>
-    <div class="row2"><button id="cBlank" class="btn ghost">Blank the results screen</button></div>
+    <div class="row2"><button id="cBlank" class="btn ghost">Blank the results screen</button><button id="cHideAll" class="btn ghost">Hide all results</button></div>
+    <p class="note">Hiding takes a result off every screen but keeps it in your library on this phone, ready to release again in another scenario. Only Delete removes it from the phone.</p>
   </div>
   <div id="tab-log" class="tab" hidden>
     <form id="cNote" class="notef"><input id="cNoteIn" maxlength="140" placeholder="Add a note, e.g. adrenaline 1 mg IV"><button class="btn">Add</button></form>
@@ -409,7 +411,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130221500';
+const APP_V='20261130222000';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -617,7 +619,7 @@ const Res=(()=>{
 /* ---------- CONTROLLER ---------- */
 const Ctl=(()=>{
  let D=null,dirty=false,tab='vit',delay=0,liveT=0,rep=0,repT=0,newArm=0,peerList=[];
- const RAMPS=[[0,'Now'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']],DELAYS=[0,1,2,5,10,15];
+ const RAMPS=[[0,'Now'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']],DELAYS=[0,1,2,5,10,15,20,30];
  const rampLbl=s=>(RAMPS.find(r=>r[0]===s)||[0,s+' s'])[1];
  const fromS=()=>({v:{...S.v},rhythm:S.rhythm,pulse:S.pulse,st:S.st,ramp:D?D.ramp:S.ramp});
  const isDirty=()=>D.rhythm!==S.rhythm||D.pulse!==S.pulse||D.st!==S.st||P.some(p=>D.v[p.k]!==S.v[p.k]);
@@ -653,7 +655,7 @@ const Ctl=(()=>{
   $('#cMedia').innerHTML=libAll().length?libAll().map(m=>{const r=S.released.find(x=>x.id===m.id);let st,acts;
    if(!r){st='Not released';acts=`<button class="btn sm pri" data-rel="${esc(m.id)}">Release${delay?' in '+delay+' min':''}</button>`}
    else if(r.at>now){const s=Math.ceil((r.at-now)/1000);st=`Pending · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;acts=`<button class="btn sm" data-now="${esc(m.id)}">Release now</button><button class="btn sm ghost" data-recall="${esc(m.id)}">Cancel</button>`}
-   else{const onS=!S.blank&&S.showing===m.id;st=onS?'On screen':'Released '+hm(r.at);acts=`${onS?'':`<button class="btn sm pri" data-show="${esc(m.id)}">Show</button>`}<button class="btn sm ghost" data-recall="${esc(m.id)}">Recall</button>`}
+   else{const onS=!S.blank&&S.showing===m.id;st=onS?'On screen':'Released '+hm(r.at);acts=`${onS?'':`<button class="btn sm pri" data-show="${esc(m.id)}">Show</button>`}<button class="btn sm ghost" data-recall="${esc(m.id)}">Hide again</button>`}
    return `<div class="med${r&&r.at<=now?' live':''}"><img src="${esc(src(m))}" alt=""><div><input value="${esc(m.name||'')}" data-name="${esc(m.id)}" aria-label="Name" maxlength="60"><small>${esc(m.kind||'')}${m.shared?' · uploaded on another screen':''} · ${st}</small></div><div class="acts">${acts}<button class="btn sm danger" data-del-m="${esc(m.id)}">Delete</button></div></div>`}).join(''):'<p class="empty">No images yet. Pick a type and upload. They are saved on this phone, so you can use them in future sessions.</p>'}
  function renderLog(){if(role!=='control')return;const t0=LOG[0]?.t||Date.now();
   $('#cLog').innerHTML=LOG.length?[...LOG].reverse().map(e=>{const s=Math.max(0,Math.round((e.t-t0)/1000));return `<li><time title="${hm(e.t)}">+${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</time><span>${esc(e.text)}</span></li>`}).join(''):'<li class="empty">Nothing logged yet. Every change you send is logged automatically.</li>'}
@@ -743,12 +745,13 @@ const Ctl=(()=>{
    if((v=id('rel'))){if(!await ensureUploaded(v))return;relSet(v,Date.now()+delay*60000);if(!delay&&S.autoOpen)S.showing=v;S.blank=false;publish();addLog(`${nm(v)} ${delay?'requested, back in '+delay+' min':'released'}`)}
    else if((v=id('now'))){relSet(v,Date.now());if(S.autoOpen)S.showing=v;S.blank=false;publish();addLog(nm(v)+' released')}
    else if((v=id('show'))){S.showing=v;S.blank=false;publish();addLog(nm(v)+' shown')}
-   else if((v=id('recall'))){S.released=S.released.filter(r=>r.id!==v);if(S.showing===v)S.showing=null;publish();addLog(nm(v)+' recalled')}
+   else if((v=id('recall'))){S.released=S.released.filter(r=>r.id!==v);if(S.showing===v)S.showing=null;publish();addLog(nm(v)+' hidden again (kept in the library)')}
    else if((v=id('del-m'))){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='Tap to confirm';setTimeout(()=>{if(t.isConnected){t.dataset.arm='';t.textContent='Delete'}},3000);return}
     const wasRel=S.released.some(r=>r.id===v);S.released=S.released.filter(r=>r.id!==v);if(S.showing===v)S.showing=null;if(wasRel)publish();
     lib=lib.filter(x=>x.id!==v);smedia=smedia.filter(x=>x.id!==v);IDB.del(v).catch(()=>{});if(fdb&&uploaded.has(v)){sref('imeta/'+v).remove().catch(()=>{});sref('images/'+v).remove().catch(()=>{});uploaded.delete(v)}toast('Deleted')}
    else return;renderRes()});
   res.addEventListener('change',e=>{const id=e.target.dataset.name;if(!id)return;const m=lib.find(x=>x.id===id)||smedia.find(x=>x.id===id);if(!m)return;m.name=e.target.value.trim().slice(0,60);if(lib.includes(m))IDB.put(m).catch(()=>toast('Could not rename'));if(fdb&&uploaded.has(id))sref('imeta/'+id+'/name').set(m.name).catch(()=>{})});
+  $('#cHideAll').addEventListener('click',()=>{if(!S.released.length){toast('Nothing is released');return}S.released=[];S.showing=null;publish();addLog('All results hidden (kept in the library)');renderRes();toast('All results hidden. They stay in your library.')});
   $('#cBlank').addEventListener('click',()=>{S.blank=true;S.showing=null;publish();addLog('Results screen blanked');renderRes()});
   $('#cNote').addEventListener('submit',e=>{e.preventDefault();const v=$('#cNoteIn').value.trim();if(!v)return;addLog('Note: '+v);$('#cNoteIn').value=''});
   $('#cCopy').addEventListener('click',async()=>{const t0=LOG[0]?.t||0;const txt=LOG.map(e=>{const s=Math.round((e.t-t0)/1000);return `${hm(e.t)} (+${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}) ${e.text}`}).join('\n');try{await navigator.clipboard.writeText(txt);toast('Log copied')}catch(err){toast('Copy is blocked here. Select the log text instead.')}});
