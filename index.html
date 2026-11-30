@@ -102,6 +102,7 @@ button{cursor:pointer}
 .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
+.pat{display:flex;gap:8px;margin-bottom:8px}.pat input{flex:1;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:16px}.pat #cPBed{flex:0 0 32%}
 .savep{margin-top:16px}.savep summary{cursor:pointer;color:var(--mut);font-weight:500;min-height:36px}
 .savep form,.notef{display:flex;gap:8px;margin-top:8px}
 .savep input,.notef input,select{flex:1;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:16px}
@@ -268,6 +269,9 @@ button{cursor:pointer}
   <header class="ctop"><a href="#" class="back" aria-label="Back to start">‹</a><strong>Controller</strong><span class="cchip" id="cChip"></span><div class="peers" id="cPeers"></div></header>
   <nav class="tabs"><button data-tab="vit" class="on">Vitals</button><button data-tab="res">Results</button><button data-tab="log">Log</button><button data-tab="dev">Devices</button></nav>
   <div id="tab-vit" class="tab">
+    <h3>Patient</h3>
+    <div class="pat"><input id="cPName2" maxlength="40" placeholder="Patient name" aria-label="Patient name"><button class="btn sm" id="cRand" type="button">Random</button></div>
+    <div class="pat"><input id="cPInfo" maxlength="30" placeholder="Age / sex, e.g. 67 M" aria-label="Age and sex"><input id="cPBed" maxlength="20" placeholder="Bed" aria-label="Bed"></div>
     <h3>Presets</h3><div id="cPresets" class="chips"></div>
     <h3>Rhythm</h3><div id="cRhythm" class="rgrid"></div>
     <div class="toggles" id="cToggles"></div>
@@ -304,7 +308,7 @@ button{cursor:pointer}
 
 <!-- MONITOR -->
 <section id="v-monitor" class="view mon" hidden>
-  <div class="mtop"><span id="mBed">Resus 1</span><span class="mpt">SIM PATIENT · Adult</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><span id="mClock">--:--</span></div>
+  <div class="mtop"><span id="mBed">Resus 1</span><span class="mpt" id="mPt">SIM PATIENT</span><span id="mAlarm" class="malarm"></span><span id="mLink" class="mlink"></span><span id="mClock">--:--</span></div>
   <div class="mbody">
     <div class="waves" id="mWaves"><canvas id="mCv"></canvas><div class="wl" style="top:0;color:var(--hr)">II</div><div class="wl" style="top:33.3%;color:var(--sp)">Pleth</div><div class="wl" style="top:66.6%;color:var(--co)">CO₂</div><div class="mres" id="mRes" hidden><div class="mrcap"><span id="mResCap"></span><button id="mResClose" class="msil">Back to waveforms ✕</button></div><div class="mrview"><img id="mResImg" alt=""></div><div class="mrthumbs" id="mResThumbs"></div></div></div>
     <div class="nums">
@@ -324,7 +328,7 @@ button{cursor:pointer}
 
 <!-- RESULTS -->
 <section id="v-results" class="view res" hidden>
-  <header class="rtop"><strong>Results</strong><span class="pt">SIM PATIENT · <span id="rBed">Resus 1</span></span><span class="sp"></span><span class="dot wait" id="rDot"></span></header>
+  <header class="rtop"><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><span class="dot wait" id="rDot"></span></header>
   <div class="rbody">
     <aside class="rlist" id="rList"></aside>
     <main class="viewer" id="rView">
@@ -372,7 +376,7 @@ const PRESETS=[
  {name:'Asystole',rhythm:'asystole',pulse:false,st:false,v:pv(0,70,0,0,0,0.8,36.2)},
  {name:'PEA',rhythm:'pea',pulse:false,st:false,v:pv(48,70,0,0,0,1.4,36.3)},
  {name:'ROSC',rhythm:'sinus',pulse:true,st:true,v:pv(108,94,12,98,60,4.6,36.3)}];
-const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto'});
+const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',patient:'SIM PATIENT',pinfo:''});
 
 /* Firebase settings: public by design; the database rules protect the data */
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
@@ -409,7 +413,7 @@ function clean(s){
   alarms:s.alarms!==false,beep:s.beep!==false,
   nibp:{sys:Number(s.nibp?.sys)||0,dia:Number(s.nibp?.dia)||0,at:Number(s.nibp?.at)||0},
   released:Array.isArray(s.released)?s.released.filter(r=>r&&typeof r.id==='string').slice(0,100).map(r=>({id:r.id,at:Number(r.at)||0})):[],
-  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,40):'Resus 1'};
+  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,40):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
 }
 function applyState(raw){const s=clean(raw);if(!s||s.seq<=S.seq)return;S=s;changed()}
 
@@ -430,7 +434,7 @@ const Mon=(()=>{
   const snap={};for(const p of P)snap[p.k]=first?S.v[p.k]:cur(p.k);
   from=snap;to={...S.v};t0=performance.now();dur=first?0:S.ramp*1000;
   if(S.nibp.at!==lastNibp){const was=lastNibp;lastNibp=S.nibp.at;if(S.nibp.at){if(was<0)nibpOut={...S.nibp};else{nibpDue=performance.now()+12000;nibpLocal=false}}}
-  $('#mBed').textContent=S.bed;
+  $('#mBed').textContent=S.bed;$('#mPt').textContent=S.patient.toUpperCase()+(S.pinfo?' · '+S.pinfo:'');
  });
  function lastBeats(ts){let a=null,b=null;for(let i=beats.length-1;i>=0;i--){if(beats[i]<=ts){if(a===null)a=beats[i];else{b=beats[i];break}}}return[a,b]}
  function beat(tb,k,wide,hasP,st){if(tb<0||tb>1.3)return 0;const q=0.24;let v=0;
@@ -530,7 +534,7 @@ const Res=(()=>{
  const img=()=>$('#rImg');
  function applyT(){const i=img();i.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;i.style.filter=`${inv?'invert(1) ':''}brightness(${$('#rBr').value}%) contrast(${$('#rCt').value}%)`;$('[data-z=inv]').classList.toggle('on',inv)}
  function resetT(){sc=1;tx=ty=0;inv=false;$('#rBr').value=100;$('#rCt').value=100;applyT()}
- function render(){if(role!=='results')return;const pk=rp.pick(),{due,pend}=pk;sel=pk.sel;$('#rBed').textContent=S.bed+(code?' · '+code:'');
+ function render(){if(role!=='results')return;const pk=rp.pick(),{due,pend}=pk;sel=pk.sel;$('#rPt').textContent=S.patient.toUpperCase()+(S.pinfo?' · '+S.pinfo:'')+' · '+S.bed+(code?' · '+code:'');
   const blank=S.blank||!sel;
   let h='';
   if(due.length)h+='<h4>Released</h4>'+due.map(d=>`<button class="ri${d.id===sel&&!blank?' on':''}" data-id="${esc(d.id)}"><img src="${esc(src(d.m))}" alt=""><span><b>${esc(d.m.name||'Untitled')}</b><small>${esc(d.m.kind||'')} · ${hm(d.at)}</small></span></button>`).join('');
@@ -574,7 +578,8 @@ const Ctl=(()=>{
   if(bp&&$('#cBpAuto').checked)S.nibp={sys:S.v.sys,dia:S.v.dia,at:Date.now()};
   publish();addLog(ch.join(', ')+(D.ramp?` (over ${rampLbl(D.ramp)})`:''));renderVit()}
  function loadPreset(p){D.v={...p.v};D.rhythm=p.rhythm;D.pulse=p.pulse;D.st=!!p.st;renderVit();toast(p.name+' loaded. Press Send.')}
- function renderVit(){
+ function renderPat(){for(const[id,k]of[['#cPName2','patient'],['#cPInfo','pinfo'],['#cPBed','bed']]){const e=$(id);if(document.activeElement!==e)e.value=S[k]==='SIM PATIENT'&&k==='patient'?'':S[k]}}
+ function renderVit(){renderPat();
   const pre=[...PRESETS.map((p,i)=>({...p,key:'b'+i})),...customP.map(p=>({...p,key:'c'+p.id,custom:true}))];
   $('#cPresets').innerHTML=pre.map(p=>`<button class="chip" data-p="${esc(p.key)}">${esc(p.name)}${p.custom?`<span class="x" data-del="${esc(p.id)}" aria-label="Delete preset">×</span>`:''}</button>`).join('');
   $('#cRhythm').innerHTML=Object.entries(RH).map(([k,l])=>`<button data-r="${k}" class="${D.rhythm===k?'on':''}">${l}</button>`).join('');
@@ -627,6 +632,12 @@ const Ctl=(()=>{
   vit.addEventListener('pointerdown',e=>{const b=e.target.closest('.pm');if(!b)return;e.preventDefault();stepOnce(b);clearTimeout(repT);clearInterval(rep);repT=setTimeout(()=>{rep=setInterval(()=>stepOnce(b),70)},380)});
   const stop=()=>{clearTimeout(repT);clearInterval(rep)};['pointerup','pointercancel','pointerleave'].forEach(ev=>vit.addEventListener(ev,stop));
   vit.addEventListener('keydown',e=>{const b=e.target.closest('.pm');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();stepOnce(b)}});
+  const NAMES=['Gareth Morgan','Sian Davies','Rhys Evans','Ceri Williams','Owen Jones','Megan Price','Dylan Thomas','Bethan Hughes','Alun Roberts','Nia Lewis','Huw Griffiths','Catrin Powell','Ieuan Rees','Ffion Edwards','Tomos James','Elin Parry','Gwyn Phillips','Carys Morris','Emrys Jenkins','Lowri Owen'];
+  const patSave=(k,v,label)=>{v=v.trim();if(k==='patient'&&!v)v='SIM PATIENT';if(k==='bed'&&!v)v='Resus 1';if(S[k]===v)return;S[k]=v;publish();addLog(label+': '+v)};
+  $('#cPName2').addEventListener('change',e=>patSave('patient',e.target.value,'Patient'));
+  $('#cPInfo').addEventListener('change',e=>patSave('pinfo',e.target.value,'Age/sex'));
+  $('#cPBed').addEventListener('change',e=>patSave('bed',e.target.value,'Bed'));
+  $('#cRand').addEventListener('click',()=>{let n;do{n=NAMES[Math.floor(Math.random()*NAMES.length)]}while(n===S.patient&&NAMES.length>1);$('#cPName2').value=n;patSave('patient',n,'Patient')});
   $('#cSend').addEventListener('click',send);
   $('#cLive').addEventListener('change',e=>{if(e.target.checked)send()});
   $('#cNibp').addEventListener('click',()=>{S.nibp={sys:S.v.sys,dia:S.v.dia,at:Date.now()};publish();addLog('NIBP cycled');toast('NIBP cycling on the monitor')});
@@ -656,7 +667,7 @@ const Ctl=(()=>{
   let endArm=0;$('#cEnd').addEventListener('click',async e=>{const b=e.currentTarget;if(Date.now()-endArm>3000){endArm=Date.now();b.textContent='Tap again to end';setTimeout(()=>b.textContent='End session',3000);return}
    try{if(fdb)await sref('').remove()}catch(err){}LS.set('mine',null);LS.set('log.'+code,null);location.href=location.pathname});
   setInterval(()=>{if(role==='control'&&tab==='res'&&S.released.some(r=>r.at>Date.now()-1500))renderRes()},1000)}
- return{init,render(){D=dirty?D:fromS();$('#cChip').textContent=code||'';renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
+ return{init,render(){D=dirty?D:fromS();$('#cChip').textContent=code||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
 })();
 
 /* ---------- ROUTER + LINK ---------- */
