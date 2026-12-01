@@ -32,8 +32,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 #monitor{position:fixed;inset:0;background:#0b0d10;color:#fff;font-family:'Barlow Semi Condensed',sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .mtop{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#1b1f25;border-bottom:1px solid #2c323a;font-size:clamp(13px,2vh,18px);min-height:clamp(34px,5.4vh,48px)}
-.swapb{flex:none;background:linear-gradient(#ff7a3d,#d6400a);border:1px solid #ffb08a;color:#fff;border-radius:6px;padding:4px 12px;font:700 clamp(13px,1.9vh,17px) 'Barlow Semi Condensed',sans-serif;white-space:nowrap;cursor:pointer;min-height:32px}
-#monitor.dfm .swapb{background:linear-gradient(#3d7fe6,#1d4fb0);border-color:#8fb4ff}
+.swapb{flex:none;display:inline-flex;align-items:center;gap:4px;background:#2a3038;border:1px solid #454d57;color:#aeb6bf;border-radius:5px;padding:2px 8px;font:600 13px 'Barlow Semi Condensed',sans-serif;white-space:nowrap;cursor:pointer;min-height:28px;opacity:.85}
+.swapb:hover,.swapb:focus-visible{opacity:1;color:#fff;border-color:#7a8592}
+.swapb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bed{background:#2c333c;border-radius:4px;padding:2px 10px;font-weight:600;white-space:nowrap}
 .ptn{color:#e7ebef;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26%}
 .alarm,.inop{display:flex;align-items:center;border-radius:3px;font-weight:600;font-size:clamp(14px,2.4vh,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;height:clamp(26px,4.2vh,38px)}
@@ -214,7 +215,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="ptn" id="mPt"></div>
     <div class="alarm p" id="mAlarm">Connecting…</div>
     <div class="inop" id="mInop" hidden></div>
-    <button type="button" class="swapb" id="mSwap">Swap to defibrillator</button><div class="mclock"><span>Adult</span><span class="dot" id="mDot" title="Linked to controller"></span><span id="mClock">--:--</span></div>
+    <div class="mclock"><span>Adult</span><span class="dot" id="mDot" title="Linked to controller"></span><span id="mClock">--:--</span></div><button type="button" class="swapb" id="mSwap" title="Swap to defibrillator" aria-label="Swap to defibrillator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span id="mSwapL">Defib</span></button>
   </div>
   <div class="mmain" id="mMain">
     <div class="waves" id="mWaves"></div>
@@ -274,7 +275,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261201154120';
+const APP_V='20261201154427';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -739,7 +740,7 @@ function onDf(){
  if(DF.chgAt!==lastChg){const was=lastChg;lastChg=DF.chgAt;if(was>=0&&DF.chgAt&&Date.now()-DF.chgAt<2000)sweep(Dfb.dur(DF.j)/1000)}
  dfbRender()}
 function dfbRender(){const x=DF,on=x.mode!=='off';$('#mDfb').hidden=!on;$('#dKeys').hidden=!on;$('#dOsd').hidden=!on;$('#monitor').classList.toggle('dfm',on);
- setLeadLabel();$('#mSwap').textContent=on?'Swap to monitor':'Swap to defibrillator';
+ setLeadLabel();$('#mSwapL').textContent=on?'Monitor':'Defib';$('#mSwap').title=on?'Swap to monitor':'Swap to defibrillator';$('#mSwap').setAttribute('aria-label',$('#mSwap').title);
  if(!on){keySig='';return}
  const s=Dfb.st(),def=x.mode==='defib',idx=knobIdx(x);
  const kp=$('#kPtr');if(kp)kp.setAttribute('transform',`rotate(${kAng(idx)} 100 100)`);
