@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js?v=2"></script>
-<script src="defib.js?v=1"></script>
+<script src="defib.js?v=2"></script>
 <script src="ruler.js?v=1"></script>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
@@ -272,7 +272,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261130225826';
+const APP_V='20261201103804';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -285,7 +285,7 @@ if(code)LS.set('last',{c:code});
 /* auto-update and install support */
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
-  await Promise.all(['monitor.html','config.js?v=2','defib.js?v=1','ruler.js?v=1'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
+  await Promise.all(['monitor.html','config.js?v=2','defib.js?v=2','ruler.js?v=1'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
  chk();setInterval(chk,120000)})();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
@@ -454,7 +454,7 @@ function drawCh(c,tn){
   if(!c.ctx||c.row.hidden||c.W<4){c.t=tn;return;}
   const W=c.W,H=c.H,ctx=c.ctx,pps=W/c.secs,dt=1/pps,gap=Math.round(16*c.dpr),pad=H*0.1;
   if(tn-c.t>1){c.t=tn-dt;c.ly=null;}
-  const [mn,mx]=c.range(),syncOn=DF.mode==='defib'&&DF.sync&&Dfb.canSync();
+  const [mn,mx]=c.range(),syncOn=(DF.mode==='defib'||DF.mode==='dmon')&&DF.sync&&Dfb.canSync();
   ctx.lineWidth=1.6*c.dpr;ctx.strokeStyle=c.color;ctx.lineJoin='round';
   ctx.beginPath();if(c.ly!=null)ctx.moveTo(c.x,c.ly);
   while(c.t+dt<=tn){
@@ -742,9 +742,9 @@ function dfbRender(){const x=DF,on=x.mode!=='off';$('#mDfb').hidden=!on;$('#dKey
  const s=Dfb.st(),def=x.mode==='defib',idx=knobIdx(x);
  const kp=$('#kPtr');if(kp)kp.setAttribute('transform',`rotate(${kAng(idx)} 100 100)`);
  document.querySelectorAll('#dKnob .kp').forEach((g,i)=>g.classList.toggle('on',i===idx));
- $('#dSync').disabled=!def;$('#dSync').classList.toggle('on',def&&x.sync);$('#dChg').disabled=!def||s!=='idle';$('#dShk').disabled=!def||s!=='charged';$('#dShk').classList.toggle('ready',def&&s==='charged');
+ const syn=def||x.mode==='dmon';$('#dSync').disabled=!syn;$('#dSync').classList.toggle('on',syn&&x.sync);$('#dChg').disabled=!def||s!=='idle';$('#dShk').disabled=!def||s!=='charged';$('#dShk').classList.toggle('ready',def&&s==='charged');
  const osd=$('#dOsd');osd.classList.toggle('charging',def&&s==='charging');osd.classList.toggle('charged',def&&s==='charged');
- $('#dMode').textContent=x.mode==='pacer'?'PACER · '+(x.pace.demand?'DEMAND':'FIXED'):def?'MANUAL DEFIB'+(x.sync?' · SYNC':''):'MONITOR';
+ $('#dMode').textContent=x.mode==='pacer'?'PACER · '+(x.pace.demand?'DEMAND':'FIXED'):def?'MANUAL DEFIB'+(x.sync?' · SYNC':''):'MONITOR'+(x.mode==='dmon'&&x.sync?' · SYNC':'');
  $('#dBig').textContent=x.mode==='pacer'?`${x.pace.rate} ppm · ${x.pace.ma} mA`:def?x.j+' J':'';
  $('#dMsg').textContent=(x.shocks&&x.mode!=='pacer'?'Shocks: '+x.shocks+' · ':'')+Dfb.msg();
  const k=JSON.stringify([x.mode,x.j,x.pace,s]);if(k!==keySig){keySig=k;$('#dKeys').innerHTML=keysHtml(x,s)}}

@@ -27,17 +27,17 @@ function makeDfb(env){
  const captured=()=>spiking()&&d().pace.ma>=d().thr&&env.rhythm()!=='vf';
  const canSync=()=>!noQRS()&&env.hr()>=5;
  function msg(){const x=d(),now=Date.now();if(x.ev&&now-x.ev.t<6000)return x.ev.text;
-  if(x.mode==='dmon')return'Turn the knob to an energy to defibrillate, or to Pacer.';
+  if(x.mode==='dmon')return x.sync?(canSync()?'Sync on. Check the markers sit on the R waves, then turn the knob to an energy.':'Sync on, but no R waves detected.'):'Turn the knob to an energy to defibrillate, or to Pacer.';
   if(x.mode==='pacer')return x.pace.on?`Pacing · ${x.pace.ma} mA · ${x.pace.demand?'Demand':'Fixed'}`:'Pacer ready. Press Start pacing.';
   const s=st();if(s==='charging')return`Charging to ${x.j} J…`;if(s==='charged')return'Charged. Press Shock.';
   if(x.chgAt&&now-x.chgAt<dur(x.j)+36000)return'Disarmed. Not shocked within 30 s.';
   return x.sync?'Sync on. Check the markers sit on the R waves.':`${x.j} J selected`}
  const ML={off:['Monitor','back to the bedside monitor'],dmon:['Monitor','defib screen (monitor)'],defib:['Manual defib','manual defib mode'],pacer:['Pacer','pacer mode']};
- function setMode(m){const x=d();if(!MODES.includes(m)||x.mode===m)return;x.mode=m;x.chgAt=0;if(m!=='pacer')x.pace.on=false;ev(ML[m][0]);save();log('Defib: '+ML[m][1])}
+ function setMode(m){const x=d();if(!MODES.includes(m)||x.mode===m)return;x.mode=m;x.chgAt=0;if(m!=='pacer')x.pace.on=false;if(m==='off'||m==='pacer')x.sync=false;ev(ML[m][0]);save();log('Defib: '+ML[m][1])}
  function knob(j){const x=d();if(!JL.includes(j))return;const was=x.mode;if(was==='defib'&&x.j===j)return;const armed=st()!=='idle';x.mode='defib';x.pace.on=false;x.j=j;x.chgAt=0;ev(armed?'Energy changed. Disarmed.':j+' J selected');save();log(was!=='defib'?'Defib: manual defib, '+j+' J':'Energy '+j+' J')}
  function setJ(j){const x=d();if(!JL.includes(j)||x.j===j)return;const was=st()!=='idle';x.j=j;if(was){x.chgAt=0;ev('Energy changed. Disarmed.')}else ev(j+' J selected');save();later('j','Energy '+j+' J')}
  function stepJ(s){const i=JL.indexOf(d().j);setJ(JL[clamp((i<0?JL.indexOf(150):i)+s,0,JL.length-1)])}
- function sync(){const x=d();x.sync=!x.sync;ev(x.sync?'Sync on':'Sync off');save();log('Sync '+(x.sync?'on':'off'))}
+ function sync(){const x=d();if(x.mode!=='defib'&&x.mode!=='dmon')return;x.sync=!x.sync;ev(x.sync?'Sync on':'Sync off');save();log('Sync '+(x.sync?'on':'off'))}
  function charge(){const x=d();if(x.mode!=='defib'||st()!=='idle')return;x.chgAt=Date.now();ev(null);save();log(`Charging ${x.j} J${x.sync?' (sync)':''}`)}
  function disarm(){const x=d();if(st()==='idle')return;x.chgAt=0;ev('Disarmed');save();log('Disarmed')}
  function shock(rhythmName){const x=d();if(st()!=='charged')return;

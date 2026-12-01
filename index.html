@@ -254,7 +254,7 @@ html.dark-dev,html.dark-dev body{background:#000}
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js?v=2"></script>
 <script src="ruler.js?v=1"></script>
-<script src="defib.js?v=1"></script>
+<script src="defib.js?v=2"></script>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-database-compat.js"></script>
@@ -413,11 +413,11 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261130225826';
+const APP_V='20261201103804';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
-  await Promise.all(['./','index.html','config.js?v=2','defib.js?v=1'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
+  await Promise.all(['./','index.html','config.js?v=2','defib.js?v=2'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload()}).catch(()=>{});
  chk();setInterval(chk,120000)})();
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
 const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
@@ -682,11 +682,11 @@ const Ctl=(()=>{
   const M=[['off','Bedside'],['dmon','Defib'],['defib','Manual J'],['pacer','Pacer']];
   let h=`<h3>Monitor tablet screen</h3><div class="seg">${M.map(([k,l])=>`<button data-dm="${k}" class="${x.mode===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(x.mode==='off')h+='<p class="note">Bedside shows the normal monitor. Defib turns the tablet into the front of the defibrillator: screen, therapy knob, Sync, Charge, Shock and soft keys. Learners then work it themselves. Manual J and Pacer also turn the knob for them.</p>';
-  else h+=`<div class="dst"><small>${x.mode==='dmon'?'DEFIB · MONITOR':x.mode==='defib'?'MANUAL DEFIB'+(x.sync?' · SYNC':''):'PACER · '+(x.pace.demand?'DEMAND':'FIXED')}</small><b>${x.mode==='dmon'?'Monitor':x.mode==='defib'?x.j+' J':(x.pace.on?x.pace.rate+' ppm · '+x.pace.ma+' mA':'Pacer off')}</b><span>${esc(Dfb.msg())}</span></div>`;
+  else h+=`<div class="dst"><small>${x.mode==='dmon'?'DEFIB · MONITOR'+(x.sync?' · SYNC':''):x.mode==='defib'?'MANUAL DEFIB'+(x.sync?' · SYNC':''):'PACER · '+(x.pace.demand?'DEMAND':'FIXED')}</small><b>${x.mode==='dmon'?'Monitor':x.mode==='defib'?x.j+' J':(x.pace.on?x.pace.rate+' ppm · '+x.pace.ma+' mA':'Pacer off')}</b><span>${esc(Dfb.msg())}</span></div>`;
   if(x.mode==='defib'){
    h+=`<h3>Energy</h3><div class="rgrid">${[50,70,100,120,150,170,200].map(j=>`<button data-j="${j}" class="${x.j===j?'on':''}">${j} J</button>`).join('')}</div>`;
-   h+=`<div class="toggles"><label class="tg">Sync (cardioversion)<input type="checkbox" data-sync ${x.sync?'checked':''}></label></div>`;
    h+=`<div class="cdb"><button class="chg" data-a="charge" ${s!=='idle'?'disabled':''}>Charge</button><button class="shk${s==='charged'?' ready':''}" data-a="shock" ${s!=='charged'?'disabled':''}>Shock</button><button data-a="disarm" ${s==='idle'?'disabled':''}>Disarm</button></div>`}
+  if(x.mode==='defib'||x.mode==='dmon')h+=`<div class="toggles"><label class="tg">Sync (cardioversion)<input type="checkbox" data-sync ${x.sync?'checked':''}></label></div><p class="note">${x.sync?'Sync markers are showing on the R waves on the monitor.':'You can switch Sync on before choosing the energy.'}</p>`;
   if(x.mode==='defib'||x.mode==='dmon'){
    h+=`<h3>After the next shock, change the rhythm to</h3><div class="chips wrap">${EDSIM_DFB.AFTER.map(([k,l])=>`<button class="chip${x.after===k?' on':''}" data-after="${k}">${l}</button>`).join('')}</div><p class="note">Learners don't see this. It changes 2–3 seconds after the shock, then resets to No change. Keep this phone on the Controller during the scenario.</p>`;
    h+=`<div class="row2"><span>Shocks given: <b>${x.shocks}</b></span><button class="btn sm ghost" data-a="reset">Reset count</button></div>`}
