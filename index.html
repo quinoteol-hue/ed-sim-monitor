@@ -409,11 +409,11 @@ const PRESETS=[
  {name:'VF arrest',rhythm:'vf',pulse:false,st:false,v:pv(0,70,10,0,0,1.5,36.4)},
  {name:'Asystole',rhythm:'asystole',pulse:false,st:false,v:pv(0,70,10,0,0,1.0,36.2)},
  {name:'PEA',rhythm:'pea',pulse:false,st:false,v:pv(48,70,10,0,0,1.8,36.3)},
- {name:'ROSC',rhythm:'sinus',pulse:true,st:true,v:pv(108,94,12,98,60,4.6,36.3)}];
+ {name:'ROSC',rhythm:'sinus',pulse:true,st:true,v:pv(108,94,12,98,60,6.2,36.3)}];
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261201154427';
+const APP_V='20261203201003';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -433,7 +433,7 @@ const sref=p=>fdb.ref('sessions/'+code+(p?'/'+p:''));
 let DF=EDSIM_DFB.DFB(),dfLastShock=-1;
 const Dfb=EDSIM_DFB.makeDfb({df:()=>DF,save:()=>{if(fdb&&code)sref('dfb').set(JSON.parse(JSON.stringify(DF))).catch(()=>toast('Could not send to the defib'));if(role==='control')Ctl.renderDfb(true)},log:t=>addLog(t),rhythm:()=>S.rhythm,hr:()=>S.v.hr});
 function dfApplyAfter(k){const by=n=>PRESETS.find(p=>p.name===n),nm={sinus:'Normal',rosc:'ROSC',vf:'VF arrest',asystole:'Asystole',pea:'PEA'}[k],p0=by(nm);if(!p0)return;
- const v=k==='sinus'?{...p0.v,hr:92}:{...p0.v};S.v={...S.v,...v};S.rhythm=p0.rhythm;S.pulse=p0.pulse;S.st=!!p0.st;S.ramp=0;if(p0.pulse)S.nibp={sys:v.sys,dia:v.dia,at:Date.now()};publish();addLog('After shock: '+EDSIM_DFB.AFTER.find(a=>a[0]===k)[1])}
+ const v=k==='sinus'?{...p0.v,hr:92}:{...p0.v};S.v={...S.v,...v};S.rhythm=p0.rhythm;S.pulse=p0.pulse;S.st=!!p0.st;S.ramp=0;if(k==='rosc')S.co2=true;else if(p0.pulse)S.nibp={sys:v.sys,dia:v.dia,at:Date.now()};publish();addLog('After shock: '+EDSIM_DFB.AFTER.find(a=>a[0]===k)[1])}
 const subs=[]; const changed=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
 const libAll=()=>[...lib,...smedia.filter(m=>m.shared&&!lib.some(x=>x.id===m.id))];
 const mediaList=()=>role==='control'?libAll():smedia;
@@ -634,9 +634,10 @@ const Ctl=(()=>{
   if(D.rhythm!==S.rhythm)ch.push('Rhythm '+RH[D.rhythm]);
   for(const p of P)if(D.v[p.k]!==S.v[p.k])ch.push(p.l+' '+fmt(p,D.v[p.k]));
   if(D.pulse!==S.pulse)ch.push(D.pulse?'pulse present':'no pulse');if(D.st!==S.st)ch.push(D.st?'ST elevation on':'ST elevation off');
-  const bp=D.v.sys!==S.v.sys||D.v.dia!==S.v.dia;
+  const bp=D.v.sys!==S.v.sys||D.v.dia!==S.v.dia,wasArrest=!S.pulse||NOPULSE.includes(S.rhythm),rosc=wasArrest&&D.pulse&&!NOPULSE.includes(D.rhythm);
+  if(rosc){S.co2=true;ch.unshift('ROSC (BP to be measured, EtCO₂ up)')}
   S.v={...D.v};S.rhythm=D.rhythm;S.pulse=D.pulse;S.st=D.st;S.ramp=D.ramp;
-  if(bp&&$('#cBpAuto').checked)S.nibp={sys:S.v.sys,dia:S.v.dia,at:Date.now()};
+  if(bp&&$('#cBpAuto').checked&&!wasArrest)S.nibp={sys:S.v.sys,dia:S.v.dia,at:Date.now()};
   publish();addLog(ch.join(', ')+(D.ramp?` (over ${rampLbl(D.ramp)})`:''));renderVit()}
  function loadPreset(p){D.v={...p.v};D.rhythm=p.rhythm;D.pulse=p.pulse;D.st=!!p.st;renderVit();toast(p.name+' loaded. Press Send.')}
  function renderPat(){for(const[id,k]of[['#cPName2','patient'],['#cPInfo','pinfo'],['#cPBed','bed']]){const e=$(id);if(document.activeElement!==e)e.value=S[k]==='SIM PATIENT'&&k==='patient'?'':S[k]}}

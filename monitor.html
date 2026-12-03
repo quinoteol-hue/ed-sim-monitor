@@ -275,7 +275,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261201154427';
+const APP_V='20261203201003';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -319,7 +319,7 @@ let smedia=[],imgCache={},imgLoading=new Set(),PEERS=[],mediaLoaded=false,fdb=nu
    MONITOR
    ================================================================= */
 let T={...DEF},anim={},beats=[],lastQ=0,audioOn=false,localMute=false,silUntil=0,curAl=[],alIdx=0,lastRed=0,lastYel=0,AC=null;
-let offUntil=0,TR=LS.get('trend.'+code,[])||[],lastTr=0;
+let lastPk=null,offUntil=0,TR=LS.get('trend.'+code,[])||[],lastTr=0;
 let nbp={st:'none',sys:0,dia:0,map:0,at:0,start:0,hist:[]},nbpAuto=LS.get('nbpauto',0),cuffSnd=null;
 const now=()=>performance.now()/1000;
 function cur(k){const a=anim[k];if(!a)return T[k];const p=a.d<=0?1:Math.min(1,(performance.now()-a.t0)/a.d);if(p>=1){delete anim[k];return T[k];}return a.f+(a.to-a.f)*p;}
@@ -404,7 +404,7 @@ function plethV(t){
   return v;
 }
 function abpV(t){
-  if(!pulseOK()){let v=12+(Math.random()-0.5);if(T.cpr)v+=48*cprW(t);return v;}
+  if(!pulseOK()){let v=(Math.random()-0.5)*1.2;if(T.cpr)v+=48*cprW(t);return v;}
   const s=cur('sys'),d=cur('dia');let v=0;
   for(const b of near(t,1.4,0)){if(b.k==='x')continue;const u=t-b.t;v+=(b.pv||1)*(g(u,0.24,1,0.05)+0.28*g(u,0.44,1,0.06));}
   return d+(s-d)*Math.min(1.1,v);
@@ -550,7 +550,7 @@ function startNbp(local){if(nbp.st==='meas')return;nbp.st='meas';nbp.start=Date.
 function stopNbp(){nbp.st=nbp.sys?'ok':'none';stopCuff();tick();}
 function finishNbp(silent){
   stopCuff();
-  if(!pulseOK()){nbp.st='fail';nbp.at=Date.now();return;}
+  if(!pulseOK()){nbp.sys=0;nbp.dia=0;nbp.map=0;nbp.at=Date.now();nbp.st='ok';nbp.hist.unshift(hm(nbp.at)+'  0/0 (0)');nbp.hist=nbp.hist.slice(0,5);if(typeof trendRow==='function')trendRow('0/0 (0)');const hh=$('#nbpHist');hh.textContent='';const bb=document.createElement('b');bb.textContent='NBP history';hh.append(bb);for(const x of nbp.hist){const sp=document.createElement('span');sp.textContent=x;hh.append(sp);}return;}
   const j=()=>Math.round((Math.random()-0.5)*6);
   if(!silent&&soundOK())tone(880,.09,0,.12,'sine');
   nbp.sys=Math.round(cur('sys'))+j();nbp.dia=Math.round(cur('dia'))+j();nbp.map=Math.round(nbp.dia+(nbp.sys-nbp.dia)/3);nbp.at=Date.now();nbp.st='ok';
@@ -597,14 +597,16 @@ function tick(){
   $('#nPR').textContent=(!T.probe||!pk)?'-?-':String(Math.round(measHR()));
   for(const c of CH){if(!c.lab)continue;const t=c.on()?c.inop():'';c.lab.hidden=!t;c.lab.textContent=t;}
   scaleLines();
-  if(T.abp){if(pk){const s=Math.round(cur('sys')),di=Math.round(cur('dia'));$('#nABP').textContent=s+'/'+di;$('#nABPm').textContent=Math.round(di+(s-di)/3);}else{$('#nABP').textContent=T.cpr?'58/14':'14/11';$('#nABPm').textContent=T.cpr?'29':'12';}}
+  if(T.abp){if(pk){const s=Math.round(cur('sys')),di=Math.round(cur('dia'));$('#nABP').textContent=s+'/'+di;$('#nABPm').textContent=Math.round(di+(s-di)/3);}else{$('#nABP').textContent=T.cpr?'58/14':'0/0';$('#nABPm').textContent=T.cpr?'29':'0';}}
   // NBP
   if(nbp.st==='meas'){
     const el=(Date.now()-nbp.start)/1000;
     if(el>=11.6){finishNbp();}
     else{$('#nNBP').textContent='Cuff '+Math.max(20,Math.round(el<4?el*46:184-(el-4)*21));$('#nNBPm').textContent='Measuring…';$('#nNBPt').textContent='';}
   }
-  if(nbp.st==='ok'){$('#nNBP').textContent=nbp.sys+'/'+nbp.dia;$('#nNBPm').textContent='('+nbp.map+')';$('#nNBPt').textContent=hm(nbp.at)+(nbpAuto?'\nAuto '+nbpAuto+' min':'');}
+  if(T.ts&&pk!==lastPk){if(lastPk===false&&pk){nbp.st='none';nbp.sys=0}lastPk=pk}
+  if(T.ts&&!pk&&nbp.st!=='meas'){$('#nNBP').textContent='0/0';$('#nNBPm').textContent='(0)';$('#nNBPt').textContent='No pulse';}
+  else if(nbp.st==='ok'){$('#nNBP').textContent=nbp.sys+'/'+nbp.dia;$('#nNBPm').textContent='('+nbp.map+')';$('#nNBPt').textContent=hm(nbp.at)+(nbpAuto?'\nAuto '+nbpAuto+' min':'');}
   else if(nbp.st==='fail'){$('#nNBP').textContent='-?-';$('#nNBPm').textContent='Measurement failed';}
   else if(nbp.st==='none'){$('#nNBP').textContent='-?-';$('#nNBPm').textContent=' ';$('#nNBPt').textContent=nbpAuto?'Auto '+nbpAuto+'′':'';}
   if(nbpAuto&&nbp.st!=='meas'&&Date.now()-(nbp.at||nbp.start||0)>=nbpAuto*60000&&audioOn)startNbp('auto');
