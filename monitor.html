@@ -137,7 +137,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dknobw{background:#232529;border-radius:14px;padding:4px}
 .dknobw svg{width:100%;height:auto;display:block;max-height:36vh}
 .dknobw .kp{cursor:pointer}
-.dknobw text{font:700 13px 'Barlow Semi Condensed',sans-serif;fill:#d9dde2}
+.dknobw text{font:700 15px 'Barlow Semi Condensed',sans-serif;fill:#d9dde2}
+.dknobw svg{touch-action:none;cursor:grab}.dknobw svg.drag{cursor:grabbing}
 .dknobw text.km{font-size:11px;fill:#9fb3c8}
 .dknobw text.ku{font-size:10px;fill:#7d8792;letter-spacing:.08em}
 .dknobw .kp.on text{fill:#ffb020}.dknobw .kp.on line{stroke:#ffb020}
@@ -160,6 +161,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dosd b{display:block;color:#ffb020;font-size:clamp(14px,1.6vw,19px);letter-spacing:.06em}
 .dosd strong{display:block;color:#fff;font-size:clamp(28px,4.4vw,54px);line-height:1}
 .dosd strong:empty{display:none}
+.dosd em{display:inline-block;margin:6px 0 2px;padding:3px 12px;border-radius:5px;font:700 clamp(15px,1.9vw,22px) 'Barlow Semi Condensed',sans-serif;font-style:normal;letter-spacing:.03em}
+.dosd em.cap{background:#1f7a3a;color:#fff}.dosd em.nocap{background:#ffb020;color:#1a1100}.dosd em.idle{background:#3a3e44;color:#cfd5dc}
 .dosd span{display:inline-block;margin-top:2px;color:#e6eef3;font-size:clamp(13px,1.5vw,17px);background:rgba(0,0,0,.7);padding:1px 6px;border-radius:4px}
 .dosd.charging strong{color:#ffd23f}.dosd.charged strong{color:#ff8a00}
 @media(orientation:portrait) and (max-width:900px){#monitor.dfm{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main" "keys" "side"}#monitor.dfm .dfb{flex-direction:row;flex-wrap:wrap}.dknobw{flex:1 1 160px}#monitor.dfm .dfb .dbtn{flex:1 1 120px;width:auto}}
@@ -219,7 +222,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
   <div class="mmain" id="mMain">
     <div class="waves" id="mWaves"></div>
-    <div class="dosd" id="dOsd" hidden><b id="dMode"></b><strong id="dBig"></strong><span id="dMsg"></span></div>
+    <div class="dosd" id="dOsd" hidden><b id="dMode"></b><strong id="dBig"></strong><em id="dCap" hidden></em><span id="dMsg"></span></div>
     <div class="nums">
       <div class="nb" id="bHR"><div class="nl c-hr"><span>HR</span><small>bpm</small></div><div class="lim c-hr">120<br>50</div><div class="nvw"><div class="nv c-hr" id="nHR">--</div></div></div>
       <div class="nb" id="bSP"><div class="nl c-sp"><span>SpO₂</span><small>%</small></div><div class="lim c-sp">100<br>90</div><div class="nvw"><div class="nv c-sp" id="nSP">--</div><div class="sub c-sp">Pulse <span id="nPR">--</span></div></div></div>
@@ -275,7 +278,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261203201003';
+const APP_V='20261204222400';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -384,11 +387,10 @@ function ecgV(t,dt){
       }else if(b.k==='v') v+=G.w*(g(u,0,1.15,0.04)+g(u,0.07,-0.3,0.04)+g(u,0.28,-0.32,0.06));
       else if(b.k==='vt') v+=G.w*(g(u,0,1.05,0.05)+g(u,0.12,-0.55,0.06));
       else if(b.k==='w') v+=G.w*(g(u,0,0.85,0.034)+g(u,0.05,-0.2,0.03)+g(u,0.32,-0.25,0.06));
-      else if(b.k==='pc') v+=g(u,-0.045,1.4,0.0025)+G.w*(g(u,0.03,-0.9,0.04)+g(u,0.3,0.32,0.06));
+      else if(b.k==='pc') v+=G.w*(g(u,0.04,-1.05,0.045)+g(u,0.1,0.25,0.04)+g(u,0.34,0.42,0.07));
     }
   }
   if(T.cpr) v+=0.7*Math.pow(Math.sin(Math.PI*((t*1.85)%1)),3);
-  if(DFsp()&&!DFcap()){const per=60/DF.pace.rate;if(t%per<Math.max(0.006,dt||0))v=1.3;}
   if(shockP&&t>=shockP&&t-shockP<3){const u=t-shockP;v=v*Math.min(1,u/2.5)+(u<0.04?2.2:-0.8*Math.exp(-u*2));}
   return v;
 }
@@ -420,14 +422,17 @@ function co2V(t,ch,dt){
   if(p<0.6) return e*(1-(p-0.56)/0.04);
   return 0;
 }
-function respV(t,ch,dt){const rr=cur('rr');if(rr<1)return (Math.random()-0.5)*0.03;ch.ph=(ch.ph+dt*rr/60)%1;return Math.sin(TAU*ch.ph);}
+/* impedance pneumogram: smooth inspiratory rise (~40%), slower passive expiration, end-expiratory pause, small cardiac oscillation */
+function respV(t,ch,dt){const rr=cur('rr');let v=(Math.random()-0.5)*0.012;if(pulseOK())v+=0.035*Math.sin(TAU*t*Math.max(30,cur('hr'))/60);
+  if(rr<1)return v;const np=ch.ph+dt*rr/60;if(np>=1)ch.amp=0.85+Math.random()*0.25;ch.ph=np%1;const p=ch.ph,a=ch.amp||1;
+  if(p<0.38)v+=a*0.5*(1-Math.cos(Math.PI*p/0.38));else if(p<0.86)v+=a*(0.5+0.5*Math.cos(Math.PI*(p-0.38)/0.48));return v}
 const co2Max=()=>cur('etco2')>6.4?(cur('etco2')>8?12:10):8;
 const CH=[
  {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:(t,c,dt)=>ecgV(t,dt)*ecgSize,range:()=>[-1.05,1.35],on:()=>true,inop:()=>(T.leads||DFON())?'':'LEADS OFF'},
  {id:'pleth',label:'Pleth',color:'#3ee6f0',secs:5,fn:plethV,range:()=>[-0.08,1.25],on:()=>!(DFON()&&!pulseOK()),inop:()=>T.probe?(pulseOK()?'':'NO PULSE'):'NO SENSOR'},
  {id:'abp',label:'ABP',det:'mmHg',lines:()=>{const m=cur('sys')>150?200:160;return [m,m===200?100:80,0]},color:'#ff4a4a',secs:5,fn:abpV,range:()=>{const m=cur('sys')>150?200:160;return [0,m]},on:()=>T.abp,inop:()=>''},
  {id:'co2',label:'CO₂',det:'kPa',lines:()=>[co2Max(),co2Max()/2,0],color:'#ffe14a',secs:12,fn:co2V,range:()=>[-0.25,co2Max()],on:()=>CO2ON(),inop:()=>''},
- {id:'resp',label:'Resp',det:'Imp',color:'#ffe14a',secs:12,fn:respV,range:()=>[-1.4,1.4],on:()=>!CO2ON(),inop:()=>''}
+ {id:'resp',label:'Resp',det:'Imp',color:'#ffe14a',secs:12,fn:respV,range:()=>[-0.15,1.25],on:()=>!CO2ON(),inop:()=>''}
 ];
 
 function slot(row,i,sel){const c=$('#r-'+row).children[i+1],el=$(sel);if(el&&c&&el.parentNode!==c)c.append(el);}
@@ -453,6 +458,7 @@ function setupCanvas(c){
   c.cv.width=Math.max(1,Math.round(r.width*dpr));c.cv.height=Math.max(1,Math.round(r.height*dpr));
   c.ctx=c.cv.getContext('2d');c.W=c.cv.width;c.H=c.cv.height;c.dpr=dpr;c.x=0;c.ly=null;c.t=now();
 }
+function paceIn(a,b){if(!DFsp())return false;if(DFcap())return beats.some(x=>x.k==='pc'&&x.t-0.045>a&&x.t-0.045<=b);const per=60/DF.pace.rate;return Math.floor(b/per)>Math.floor(a/per)}
 function drawCh(c,tn){
   if(!c.ctx||c.row.hidden||c.W<4){c.t=tn;return;}
   const W=c.W,H=c.H,ctx=c.ctx,pps=W/c.secs,dt=1/pps,gap=Math.round(16*c.dpr),pad=H*0.1;
@@ -470,6 +476,7 @@ function drawCh(c,tn){
     if(c.x+1+gap>W) ctx.clearRect(0,0,c.x+1+gap-W,H);
     if(c.ly==null)ctx.moveTo(c.x,y);else ctx.lineTo(c.x,y);
     c.ly=y;
+    if(c.id==='ecg'&&paceIn(c.t-dt,c.t)){ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=2.2*c.dpr;ctx.beginPath();ctx.moveTo(c.x,pad*0.5);ctx.lineTo(c.x,H-pad*0.5);ctx.stroke();ctx.strokeStyle=c.color;ctx.lineWidth=1.6*c.dpr;ctx.beginPath();ctx.moveTo(c.x,y)}
     if(syncOn&&c.id==='ecg')for(const b of near(c.t,dt,0)){if(b.k==='x'||b.t<=c.t-dt)continue;ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();const k=c.dpr;ctx.moveTo(c.x-12*k,3*k);ctx.lineTo(c.x-2*k,3*k);ctx.lineTo(c.x-7*k,11*k);ctx.fill();ctx.beginPath();ctx.moveTo(c.x,y);}
   }
   ctx.stroke();
@@ -727,13 +734,22 @@ const kAng=i=>-135+i*270/(KPOS.length-1);
 function knobIdx(x){if(x.mode==='pacer')return 1;if(x.mode!=='defib')return 0;let b=2;KPOS.forEach((p,i)=>{if(i>1&&p[0]<=x.j)b=i});return b}
 function knobSvg(){const cx=100,cy=100;let s='<svg viewBox="0 0 200 200" role="group" aria-label="Therapy knob">';
  KPOS.forEach((p,i)=>{const a=kAng(i)*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a),lx=cx+80*sn,ly=cy-80*cs,lab=p[1]||p[0],attr=p[1]?`data-dm="${p[0]}"`:`data-kj="${p[0]}"`;
-  s+=`<g class="kp" ${attr}><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="17" fill="transparent"/><line x1="${(cx+52*sn).toFixed(1)}" y1="${(cy-52*cs).toFixed(1)}" x2="${(cx+62*sn).toFixed(1)}" y2="${(cy-62*cs).toFixed(1)}" stroke="#8a9099" stroke-width="2"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle"${p[1]?' class="km"':''}>${lab}</text></g>`});
+  s+=`<g class="kp" ${attr}><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="22" fill="transparent"/><line x1="${(cx+52*sn).toFixed(1)}" y1="${(cy-52*cs).toFixed(1)}" x2="${(cx+62*sn).toFixed(1)}" y2="${(cy-62*cs).toFixed(1)}" stroke="#8a9099" stroke-width="2"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle"${p[1]?' class="km"':''}>${lab}</text></g>`});
  s+=`<g id="kPtr" data-knext="1" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="44" fill="#16181b" stroke="#4a4f56" stroke-width="3"/><rect x="93" y="58" width="14" height="84" rx="7" fill="#2f3338"/><rect x="96.5" y="60" width="7" height="22" rx="3.5" fill="#ffb020"/></g>`;
  return s+`<text x="${cx}" y="196" text-anchor="middle" class="ku">ENERGY (J)</text></svg>`}
+function knobWire(){const svg=$('#dKnob svg');if(!svg)return;let down=false,moved=false;
+ const at=e=>{const r=svg.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/r.width;
+  if(d<0.2)return'c';let a=Math.atan2(dx,-dy)*180/Math.PI;if(Math.abs(a)>160)return-1;a=clamp(a,-135,135);return Math.round((a+135)/(270/(KPOS.length-1)))};
+ const go=i=>{if(i<0||i===knobIdx(DF))return;if(!audioOn){ac();audioOn=true}const p=KPOS[i];p[1]?Dfb.setMode(p[0]):Dfb.knob(p[0]);if(soundOK())tone(1500,.018,0,.08,'square');try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}onDf()};
+ svg.addEventListener('pointerdown',e=>{down=true;moved=false;svg.classList.add('drag');e.preventDefault()});
+ addEventListener('pointermove',e=>{if(!down)return;const i=at(e);if(typeof i==='number'&&i>=0&&i!==knobIdx(DF)){moved=true;go(i)}});
+ addEventListener('pointerup',e=>{if(!down)return;down=false;svg.classList.remove('drag');if(moved)return;const i=at(e);if(i==='c'){go((knobIdx(DF)+1)%KPOS.length)}else go(i)});
+ addEventListener('pointercancel',()=>{down=false;svg.classList.remove('drag')})}
 function keysHtml(x,s){
  if(x.mode==='pacer')return `<button type="button" data-k="rdn">Rate −</button><span class="kv"><small>RATE ppm</small>${x.pace.rate}</span><button type="button" data-k="rup">Rate +</button><button type="button" data-k="mdn">Output −</button><span class="kv"><small>OUTPUT mA</small>${x.pace.ma}</span><button type="button" data-k="mup">Output +</button><button type="button" data-k="dem">${x.pace.demand?'Demand':'Fixed'}</button><button type="button" data-k="pace" class="${x.pace.on?'on':''}">${x.pace.on?'Stop pacing':'Start pacing'}</button><button type="button" data-k="sil">Pause alarms</button>`;
  const def=x.mode==='defib';
- return `<button type="button" data-k="jdn" ${def?'':'disabled'}>Energy −</button><button type="button" data-k="jup" ${def?'':'disabled'}>Energy +</button><button type="button" data-k="disarm" ${def&&s!=='idle'?'':'disabled'}>Disarm</button><button type="button" data-k="nibp">Start NBP</button><button type="button" data-k="sil">Pause alarms</button><button type="button" data-k="mark">Mark event</button>`}
+ const ej=def||x.mode==='dmon';
+ return `<button type="button" data-k="jdn" ${ej?'':'disabled'}>Energy −</button><button type="button" data-k="jup" ${ej?'':'disabled'}>Energy +</button><button type="button" data-k="disarm" ${def&&s!=='idle'?'':'disabled'}>Disarm</button><button type="button" data-k="nibp">Start NBP</button><button type="button" data-k="sil">Pause alarms</button><button type="button" data-k="mark">Mark event</button>`}
 function sweep(d){if(!soundOK())return;const c=AC,t=c.currentTime,o=c.createOscillator(),gn=c.createGain();o.type='sine';o.frequency.setValueAtTime(300,t);o.frequency.linearRampToValueAtTime(1100,t+d);gn.gain.setValueAtTime(0.12,t);gn.gain.setValueAtTime(0.12,t+d-0.02);gn.gain.linearRampToValueAtTime(0,t+d);o.connect(gn);gn.connect(MGo());o.start(t);o.stop(t+d+0.05)}
 let lastLaySig='';
 function onDf(){
@@ -752,10 +768,11 @@ function dfbRender(){const x=DF,on=x.mode!=='off';$('#mDfb').hidden=!on;$('#dKey
  $('#dMode').textContent=x.mode==='pacer'?'PACER · '+(x.pace.demand?'DEMAND':'FIXED'):def?'MANUAL DEFIB'+(x.sync?' · SYNC':''):'MONITOR'+(x.mode==='dmon'&&x.sync?' · SYNC':'');
  $('#dBig').textContent=x.mode==='pacer'?`${x.pace.rate} ppm · ${x.pace.ma} mA`:def?x.j+' J':'';
  $('#dMsg').textContent=(x.shocks&&x.mode!=='pacer'?'Shocks: '+x.shocks+' · ':'')+Dfb.msg();
+ const cap=$('#dCap');if(x.mode==='pacer'&&x.pace.on){const c=DFcap(),sp=DFsp();cap.hidden=false;cap.className=c?'cap':sp?'nocap':'idle';cap.textContent=c?(x.mech?'CAPTURE ✓  (pulse)':'CAPTURE ✓  (no pulse)'):sp?'NO CAPTURE — increase output (mA)':'Not pacing — own rhythm faster'}else cap.hidden=true;
  const k=JSON.stringify([x.mode,x.j,x.pace,s]);if(k!==keySig){keySig=k;$('#dKeys').innerHTML=keysHtml(x,s)}}
 const RHN={sinus:'Sinus',af:'AF',flutter:'Flutter',svt:'SVT',vt:'VT',vf:'VF',asys:'Asystole',pea:'PEA',chb:'CHB',paced:'Paced'};
-const DKEYS={jdn:()=>Dfb.stepJ(-1),jup:()=>Dfb.stepJ(1),disarm:()=>Dfb.disarm(),nibp:()=>{if(nbp.st!=='meas')startNbp('key')},sil:()=>$('#mSil').click(),mark:()=>{mevent('dfb',{txt:'Event marked on the defib'})},rdn:()=>Dfb.stepRate(-1),rup:()=>Dfb.stepRate(1),mdn:()=>Dfb.stepMa(-1),mup:()=>Dfb.stepMa(1),dem:()=>Dfb.demand(),pace:()=>Dfb.pace(!DF.pace.on)};
-function dh(e){const t=e.target.closest('[data-dm],[data-kj],[data-k],[data-knext],button');if(!t||t.disabled)return;const ds=t.dataset;
+const DKEYS={jdn:()=>{DF.mode==='defib'?Dfb.stepJ(-1):Dfb.knob(150)},jup:()=>{DF.mode==='defib'?Dfb.stepJ(1):Dfb.knob(150)},disarm:()=>Dfb.disarm(),nibp:()=>{if(nbp.st!=='meas')startNbp('key')},sil:()=>$('#mSil').click(),mark:()=>{mevent('dfb',{txt:'Event marked on the defib'})},rdn:()=>Dfb.stepRate(-1),rup:()=>Dfb.stepRate(1),mdn:()=>Dfb.stepMa(-1),mup:()=>Dfb.stepMa(1),dem:()=>Dfb.demand(),pace:()=>Dfb.pace(!DF.pace.on)};
+function dh(e){if(e.target.closest('#dKnob'))return;const t=e.target.closest('[data-dm],[data-kj],[data-k],[data-knext],button');if(!t||t.disabled)return;const ds=t.dataset;
  if(!audioOn){ac();audioOn=true}
  if(ds.dm)Dfb.setMode(ds.dm);else if(ds.kj)Dfb.knob(+ds.kj);else if(ds.knext){const p=KPOS[(knobIdx(DF)+1)%KPOS.length];p[1]?Dfb.setMode(p[0]):Dfb.knob(p[0])}
  else if(ds.k){if(!DKEYS[ds.k])return;DKEYS[ds.k]()}else if(t.id==='dSync')Dfb.sync();else if(t.id==='dChg')Dfb.charge();else if(t.id==='dShk')Dfb.shock(RHN[T.rhythm]||T.rhythm);else return;onDf()}
@@ -776,7 +793,7 @@ async function connect(){
 
 /* ---------- start ---------- */
 buildWaves();layout();
-$('#dKnob').innerHTML=knobSvg();$('#mDfb').addEventListener('click',dh);$('#dKeys').addEventListener('click',dh);dfbRender();
+$('#dKnob').innerHTML=knobSvg();knobWire();$('#mDfb').addEventListener('click',dh);$('#dKeys').addEventListener('click',dh);dfbRender();
 requestAnimationFrame(loop);setInterval(tick,500);setInterval(alarmAudio,250);tick();
 $('#mGo').onclick=()=>{ac();audioOn=true;$('#mStart').hidden=true;goFull();wake();setTimeout(()=>tone(880,.15,0,.25),80);};
 $('#mSil').onclick=()=>{silUntil=Date.now()<silUntil?0:Date.now()+120000;tick();if(silUntil)mevent('silence');};

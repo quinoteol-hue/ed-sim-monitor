@@ -413,7 +413,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261203201003';
+const APP_V='20261204222400';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -713,7 +713,7 @@ const Ctl=(()=>{
   vit.addEventListener('click',e=>{const t=e.target;
    const del=t.closest('[data-del]');if(del){e.stopPropagation();const id=del.dataset.del;customP=customP.filter(p=>p.id!==id);LS.set('presets',customP);renderVit();toast('Preset deleted');return}
    const pb=t.closest('[data-p]');if(pb){const k=pb.dataset.p;const p=k[0]==='b'?PRESETS[+k.slice(1)]:customP.find(c=>'c'+c.id===k);if(p)loadPreset(p);return}
-   const rb=t.closest('[data-r]');if(rb){D.rhythm=rb.dataset.r;D.pulse=!NOPULSE.includes(D.rhythm);renderVit();return}
+   const rb=t.closest('[data-r]');if(rb){D.rhythm=rb.dataset.r;D.pulse=!NOPULSE.includes(D.rhythm);if(!D.pulse){D.v.sys=0;D.v.dia=0;D.v.rr=0;D.v.etco2=Math.min(D.v.etco2,1.5)}renderVit();return}
    const ra=t.closest('[data-ramp]');if(ra){D.ramp=+ra.dataset.ramp;$$('#cRamp button').forEach(b=>b.classList.toggle('on',b===ra));return}});
   vit.addEventListener('change',e=>{const k=e.target.dataset.t;if(!k)return;const v=e.target.checked;
    if(k==='pulse'||k==='st'){D[k]=v;mark()}else{S[k]=v;publish();addLog(({ect:'Ectopic beats',cpr:'CPR',co2:'Capnography',abp:'Arterial line',leads:'ECG leads',probe:'SpO₂ probe',alarms:'Alarm sound',beep:'QRS beep'}[k]||k)+(v?' on':' off'))}});
