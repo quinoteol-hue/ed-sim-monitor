@@ -110,6 +110,11 @@ button{cursor:pointer}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
 .pat{display:flex;gap:8px;margin-bottom:8px}.pat input{flex:1;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:16px}.pat #cPBed{flex:0 0 32%}
+.caselib{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.caselib .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.caselib input{flex:1;min-width:140px;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-size:16px}
+.case{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.case b{display:block}.case small{color:var(--mut)}.case .acts{display:flex;gap:6px;flex-wrap:wrap}
 .savep{margin-top:16px}.savep summary{cursor:pointer;color:var(--mut);font-weight:500;min-height:36px}
 .savep form,.notef{display:flex;gap:8px;margin-top:8px}
 .savep input,.notef input,select{flex:1;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:16px}
@@ -321,7 +326,8 @@ html.dark-dev,html.dark-dev body{background:#000}
     <h3>Show results on</h3><div id="cWhere" class="seg"></div><p class="where" id="cWhereNow"></p>
     <h3>When I release, show it</h3><div id="cDelay" class="seg"></div>
     <h3>Once it's released</h3><div id="cOpen" class="seg"></div>
-    <h3>Library</h3><div id="cMedia"></div>
+    <h3>Images in this session</h3><div id="cMedia"></div>
+    <h3>Case library (saved permanently)</h3><div id="cCaseLib" class="caselib"></div>
     <div class="row2"><button id="cBlank" class="btn ghost">Blank the results screen</button><button id="cHideAll" class="btn ghost">Hide all results</button></div>
     <p class="note">Hiding takes a result off every screen but keeps it in your library on this phone, ready to release again in another scenario. Only Delete removes it from the phone.</p>
   </div>
@@ -336,7 +342,7 @@ html.dark-dev,html.dark-dev body{background:#000}
     <p class="note">Or open <b id="cUrl"></b> on the device and type the code.</p>
     <h3>Connected now</h3><div id="cDevs"></div>
     <div class="row2"><button id="cEnd" class="btn danger">End session</button></div>
-    <p class="note">Ending the session deletes it from the server, including any images you released. Your image library stays on this phone.</p>
+    <p class="note">Ending the session deletes it from the server, including any images you released. To keep this case's images, save them first in Results → Case library.</p>
   </div>
   <footer class="cfoot"><div><label class="chk" title="Send every change straight away"><input type="checkbox" id="cLive"> Live</label><button id="cSend" class="send" disabled>No changes</button></div></footer>
 </section>
@@ -413,7 +419,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261204222400';
+const APP_V='20261204225715';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -652,7 +658,30 @@ const Ctl=(()=>{
  function setParam(k,val){const p=P.find(q=>q.k===k);val=clamp(Math.round(val/p.st)*p.st,p.min,p.max);if(p.st<1)val=Math.round(val*10)/10;D.v[k]=val;const row=$(`.prm[data-k="${k}"]`);row.querySelector('output').textContent=fmt(p,val);row.querySelector('input').value=val;mark()}
  const WHERE=[['auto','Auto'],['screen','Results screen'],['monitor','Monitor tablet']];
  function whereNow(){const el=$('#cWhereNow');if(!el)return;const on=resOnMonitor();el.textContent=S.resMode==='auto'?(on?'Right now: on the monitor tablet, because no results screen is connected.':'Right now: on the results screen.'):S.resMode==='screen'?(resScreenOnline()?'Results go to the results screen only.':'Results go to the results screen only. None is connected yet.'):'Results open on the monitor tablet, over the waveforms.'}
- function renderRes(){
+ /* ---------- case library: cases saved permanently under a library code ---------- */
+ const LIBRE=/^[A-Z0-9]{6,13}$/;let libCode=LS.get('libcode',''),cases=[],casesRef=null;
+ /* stored under sessions/LIB<code>: allowed by the existing database rules, never listed as a running session */
+ const lref=pth=>fdb.ref('sessions/LIB'+libCode+(pth?'/'+pth:''));
+ function watchCases(){if(casesRef){casesRef.off();casesRef=null}cases=[];if(!fdb||!LIBRE.test(libCode)){renderCases();return}
+  casesRef=lref('cases');casesRef.on('value',s=>{const o=s.val()||{};cases=Object.entries(o).filter(([,c])=>c&&typeof c.name==='string').map(([id,c])=>({id,name:c.name.slice(0,60),at:+c.at||0,items:c.items&&typeof c.items==='object'?Object.entries(c.items).map(([iid,m])=>({id:iid,name:String(m&&m.name||'').slice(0,60),kind:String(m&&m.kind||'').slice(0,20)})):[]})).sort((a,b)=>b.at-a.at);renderCases()},()=>{$('#cCaseLib').innerHTML='<p class="empty">Could not open the case library.</p>'})}
+ function renderCases(){const el=$('#cCaseLib');if(!el)return;
+  if(!LIBRE.test(libCode)){el.innerHTML=`<p class="note" style="margin-top:0">Choose a library code to keep cases (images and names) permanently. Type the same code on any phone to see your saved cases. Anyone you give the code to can see them, so use anonymised images only.</p><div class="row"><input id="cLibIn" maxlength="13" placeholder="Library code, e.g. RGHSIMS" autocapitalize="characters" autocomplete="off"><button class="btn pri" data-lib="set" type="button">Use this code</button></div>`;return}
+  const n=libAll().length,dt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  el.innerHTML=`<div class="row"><span>Library <b>${esc(libCode)}</b></span><button class="btn sm ghost" data-lib="change" type="button">Change code</button></div>
+   <div class="row"><input id="cCaseName" maxlength="60" value="${esc(S.patient&&S.patient!=='SIM PATIENT'?S.patient:'')}" placeholder="Case name, e.g. Inferior STEMI – Tom Hale"><button class="btn pri" data-lib="save" type="button" ${n?'':'disabled'}>Save ${n} image${n===1?'':'s'} as a case</button></div>
+   ${cases.length?cases.map(c=>`<div class="case"><div><b>${esc(c.name)}</b><small>${c.items.length} image${c.items.length===1?'':'s'} · saved ${dt(c.at)}${c.items.length?' · '+esc([...new Set(c.items.map(i=>i.kind).filter(Boolean))].join(', ')):''}</small></div><div class="acts"><button class="btn sm pri" data-lib="load" data-id="${esc(c.id)}" type="button">Load</button><button class="btn sm danger" data-lib="del" data-id="${esc(c.id)}" type="button">Delete</button></div></div>`).join(''):'<p class="empty">No saved cases yet. Add images above, then save them as a case.</p>'}`}
+ async function saveCase(name){const items=libAll();if(!items.length)return;name=(name||'').trim()||('Case '+new Date().toLocaleDateString('en-GB'));
+  const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),meta={};let n=0;
+  for(const m of items){let data=m.data||imgCache[m.id];if(!data){try{data=(await sref('images/'+m.id).once('value')).val()}catch(e){}}
+   if(typeof data!=='string'||!data.startsWith('data:image/'))continue;toast(`Saving ${n+1} of ${items.length}…`);await lref('images/'+m.id).set(data);meta[m.id]={name:m.name||'',kind:m.kind||''};n++}
+  if(!n){toast('Could not read the images to save');return}
+  await lref('cases/'+id).set({name:name.slice(0,60),at:Date.now(),items:meta});addLog(`Case saved to library: ${name} (${n} images)`);toast(`Saved "${name}" with ${n} image${n===1?'':'s'}`)}
+ async function loadCase(c){let n=0;for(const it of c.items){if(lib.some(x=>x.id===it.id))continue;let d=null;try{d=(await lref('images/'+it.id).once('value')).val()}catch(e){}
+   if(typeof d!=='string'||!d.startsWith('data:image/'))continue;const m={id:it.id,name:it.name,kind:it.kind,data:d,at:Date.now()};await IDB.put(m);lib.unshift(m);n++}
+  renderRes();addLog(`Case loaded from library: ${c.name}`);toast(n?`Loaded ${n} image${n===1?'':'s'} from "${c.name}". Release them when ready.`:'Those images are already in this session')}
+ async function deleteCase(id){await lref('cases/'+id).remove();const used=new Set(cases.filter(c=>c.id!==id).flatMap(c=>c.items.map(i=>i.id)));const c=cases.find(x=>x.id===id);
+  for(const it of (c?c.items:[]))if(!used.has(it.id))lref('images/'+it.id).remove().catch(()=>{});toast('Case deleted')}
+ function renderRes(){renderCases();
   $('#cWhere').innerHTML=WHERE.map(([k,l])=>`<button data-where="${k}" class="${S.resMode===k?'on':''}">${l}</button>`).join('');whereNow();
   $('#cOpen').innerHTML=[[1,'Open it on screen'],[0,'List only, they click']].map(([k,l])=>`<button data-open="${k}" class="${(S.autoOpen?1:0)===k?'on':''}">${l}</button>`).join('');
   $('#cDelay').innerHTML=DELAYS.map(d=>`<button data-delay="${d}" class="${delay===d?'on':''}">${d?d+' min':'Now'}</button>`).join('');
@@ -743,6 +772,13 @@ const Ctl=(()=>{
   const res=$('#tab-res');
   $('#cFile').addEventListener('change',e=>{upload(e.target.files);e.target.value=''});
   res.addEventListener('click',async e=>{const t=e.target,d=t.closest('[data-delay]');if(d){delay=+d.dataset.delay;renderRes();return}
+   const lb=t.closest('[data-lib]');if(lb){const a=lb.dataset.lib;
+    if(a==='set'){const v=slug($('#cLibIn').value).slice(0,13);if(!LIBRE.test(v)){toast('Use 6 to 13 letters or numbers');return}libCode=v;LS.set('libcode',v);watchCases();toast('Case library '+v+' ready')}
+    else if(a==='change'){libCode='';LS.set('libcode','');watchCases()}
+    else if(a==='save'){lb.disabled=true;try{await saveCase($('#cCaseName').value)}catch(err){toast('Could not save the case: '+(err.code||err.message||'error'))}lb.disabled=false}
+    else if(a==='load'){const c=cases.find(x=>x.id===lb.dataset.id);if(c){lb.disabled=true;try{await loadCase(c)}catch(err){toast('Could not load the case')}lb.disabled=false}}
+    else if(a==='del'){if(lb.dataset.arm!=='1'){lb.dataset.arm='1';lb.textContent='Tap to confirm';setTimeout(()=>{if(lb.isConnected){lb.dataset.arm='';lb.textContent='Delete'}},3000);return}try{await deleteCase(lb.dataset.id)}catch(err){toast('Could not delete')}}
+    return}
    const op=t.closest('[data-open]');if(op){S.autoOpen=op.dataset.open==='1';publish();addLog('Results: '+(S.autoOpen?'open on screen when released':'list only when released'));renderRes();return}
    const w=t.closest('[data-where]');if(w){S.resMode=w.dataset.where;publish();addLog('Results shown on: '+WHERE.find(x=>x[0]===S.resMode)[1]);renderRes();return}
    const id=k=>t.closest(`[data-${k}]`)?.dataset[k.replace(/-(\w)/g,(_,c)=>c.toUpperCase())];
@@ -766,7 +802,7 @@ const Ctl=(()=>{
   let endArm=0;$('#cEnd').addEventListener('click',async e=>{const b=e.currentTarget;if(Date.now()-endArm>3000){endArm=Date.now();b.textContent='Tap again to end';setTimeout(()=>b.textContent='End session',3000);return}
    try{if(fdb){await sref('').remove();await fdb.ref('lobby/'+code).remove()}}catch(err){}LS.set('mine',null);LS.set('log.'+code,null);location.href=location.pathname});
   setInterval(()=>{if(role==='control'&&tab==='res'&&S.released.some(r=>r.at>Date.now()-1500))renderRes()},1000)}
- return{renderDfb,init,render(){D=dirty?D:fromS();$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
+ return{watchCases:()=>watchCases(),renderDfb,init,render(){D=dirty?D:fromS();$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
 })();
 
 /* ---------- ROUTER + LINK ---------- */
@@ -851,6 +887,7 @@ function announce(){if(!fdb||!code)return;lobbyBeat();const r=sref('peers/'+devi
  sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||''),kind:String(m.kind||''),at:Number(m.at)||0,shared:!!m.shared}));uploaded=new Set(smedia.map(m=>m.id));mediaLoaded=true;changed();Ctl.onMedia();Mon.res()});
  sref('dfb').on('value',s=>{DF=EDSIM_DFB.cleanDfb(s.val());if(role==='control'){if(dfLastShock>=0&&DF.shockAt>dfLastShock&&DF.used!=='none'&&Date.now()-DF.shockAt<10000){const k=DF.used;setTimeout(()=>dfApplyAfter(k),2500)}dfLastShock=DF.shockAt;Ctl.renderDfb()}},()=>{});
  if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='swap'?(e.to==='defib'?'Monitor swapped to defibrillator':'Defibrillator swapped back to monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):e.type==='dfb'?'Defib: '+String(e.txt||'').replace(/^Defib: /,'').slice(0,120):null;if(txt)addLog(txt)})}
+ if(role==='control')Ctl.watchCases();
  sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({sameTab:id===deviceId,presence:{role:String(p.role||'')}}));Ctl.peers(PEERS);Mon.res()});
 })();
 }
