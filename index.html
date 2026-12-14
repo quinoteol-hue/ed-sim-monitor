@@ -326,7 +326,7 @@ html.dark-dev,html.dark-dev body{background:#000}
   <div id="tab-dfb" class="tab" hidden><div id="cDfb"></div></div>
   <div id="tab-res" class="tab" hidden>
     <h3>Add images</h3>
-    <div class="up"><select id="cKind" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option></select><label class="btn pri"><input type="file" id="cFile" accept="image/*" multiple hidden>Upload</label></div>
+    <div class="up"><select id="cKind" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option><option>Pathway</option></select><label class="btn pri"><input type="file" id="cFile" accept="image/*" multiple hidden>Upload</label></div>
     <p class="note">Anonymised images only. Check for names, hospital numbers and dates burned into ECGs and X-rays.</p>
     <p class="note" id="cUpMsg"></p>
     <h3>Show results on</h3><div id="cWhere" class="seg"></div><p class="where" id="cWhereNow"></p>
@@ -375,7 +375,7 @@ html.dark-dev,html.dark-dev body{background:#000}
 
 <!-- RESULTS -->
 <section id="v-results" class="view res" hidden>
-  <header class="rtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><select id="rKind" class="rsel" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option></select><button class="rpw" id="rPw" type="button" hidden>Pathways</button><label class="rup"><input type="file" id="rFile" accept="image/*" multiple hidden>Upload</label><button class="rfs" id="rFs" type="button">Full screen</button><span class="dot wait" id="rDot"></span></header>
+  <header class="rtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><select id="rKind" class="rsel" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option><option>Pathway</option></select><button class="rpw" id="rPw" type="button" hidden>Pathways</button><label class="rup"><input type="file" id="rFile" accept="image/*" multiple hidden>Upload</label><button class="rfs" id="rFs" type="button">Full screen</button><span class="dot wait" id="rDot"></span></header>
   <div class="rbody">
     <aside class="rlist" id="rList"></aside>
     <main class="viewer" id="rView">
@@ -426,7 +426,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261214144833';
+const APP_V='20261214145712';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -700,23 +700,20 @@ const Ctl=(()=>{
  const lref=pth=>fdb.ref('sessions/LIB'+libCode+(pth?'/'+pth:''));
  /* ---------- pathways: kept with the case library (sessions/LIB<code>/pathways + images), shown on the results screen behind a Pathways button ---------- */
  let pws=[],pwRef=null,pwBusy='';
+ function ensureLib(){if(LIBRE.test(libCode))return;const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';libCode='SIM'+Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('');LS.set('libcode',libCode);watchCases();toast('Library '+libCode+' created for your pathways and cases')}
  function syncLib(){if(role==='control'&&S.seq&&LIBRE.test(libCode)&&S.lib!==libCode){S.lib=libCode;publish()}}
  function watchPw(){if(pwRef){pwRef.off();pwRef=null}pws=[];if(!fdb||!LIBRE.test(libCode)){renderPw();return}
   pwRef=lref('pathways');pwRef.on('value',s=>{pws=cleanPw(s.val());renderPw()},()=>{})}
  function renderPw(){const el=$('#cPw');if(!el)return;
-  if(!LIBRE.test(libCode)){el.innerHTML='<p class="note" style="margin-top:0">Pathways are kept in your case library, so they are there in every session. Choose a library code under Case library below first.</p>';return}
-  el.innerHTML=`<p class="note" style="margin-top:0">Learners press <b>Pathways</b> on the results screen to open these whenever they like. They are not tied to a patient.</p>
+  el.innerHTML=`<p class="note" style="margin-top:0">Tip: you can also pick <b>Pathway</b> in the type list at the top and press Upload. Learners press <b>Pathways</b> on the results screen to open these whenever they like. They are not tied to a patient.</p>
    ${pws.length?pws.map(w=>`<div class="case"><div><b>${esc(w.name)}</b><small>${w.kind==='link'?'Web link · '+esc(w.url.replace(/^https?:\/\//,'').slice(0,40)):w.pages.length+' page'+(w.pages.length===1?'':'s')}</small></div><div class="acts"><button class="btn sm danger" data-pw="del" data-id="${esc(w.id)}" type="button">Delete</button></div></div>`).join(''):'<p class="empty">No pathways yet.</p>'}
    <div class="row" style="margin-top:8px"><input id="cPwName" maxlength="60" placeholder="Pathway name, e.g. Sepsis pathway"></div>
    <div class="row"><label class="btn pri">Add PDF or photos<input type="file" id="cPwFile" accept="application/pdf,image/*" multiple hidden></label><input id="cPwUrl" maxlength="400" placeholder="…or a web link https://"><button class="btn" data-pw="link" type="button">Add link</button></div>
    <p class="note" id="cPwMsg">${esc(pwBusy)}</p>`}
- async function addPwFiles(files){const name=($('#cPwName').value||'').trim()||files[0].name.replace(/\.[^.]+$/,'');const pages=[];const msg=t=>{pwBusy=t;const m=$('#cPwMsg');if(m)m.textContent=t};
-  try{for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){msg('Reading the PDF…');for(const d of await pdfPages(f,n=>msg(`Converting page ${n}…`)))pages.push(d)}else if(f.type.startsWith('image/'))pages.push(await compress(f))}
-   if(!pages.length){msg('');toast('Choose a PDF or photos');return}
-   const ids=[];for(let i=0;i<pages.length;i++){msg(`Saving page ${i+1} of ${pages.length}…`);const id='pw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await lref('images/'+id).set(pages[i]);ids.push(id)}
-   await lref('pathways/p'+Date.now().toString(36)).set({name:name.slice(0,60),at:Date.now(),kind:'img',pages:ids});msg('');addLog('Pathway added: '+name);toast(`Pathway "${name}" added (${ids.length} page${ids.length===1?'':'s'})`)}
+ async function addPwFiles(files){if(!fdb){toast('Not linked yet');return}ensureLib();const nm=$('#cPwName'),msg=t=>{pwBusy=t;const m=$('#cPwMsg');if(m)m.textContent=t;const u=$('#cUpMsg');if(u)u.textContent=t};
+  try{const r=await savePw(libCode,nm?nm.value:'',files,msg);if(nm)nm.value='';addLog('Pathway added: '+r.name);toast(`Pathway "${r.name}" added (${r.n} page${r.n===1?'':'s'}). It's under the Pathways button on the results screen.`)}
   catch(e){msg('');toast('Could not add the pathway: '+(e.message||'error'))}}
- async function addPwLink(){const name=($('#cPwName').value||'').trim(),url=($('#cPwUrl').value||'').trim();
+ async function addPwLink(){if(!fdb){toast('Not linked yet');return}ensureLib();const name=($('#cPwName').value||'').trim(),url=($('#cPwUrl').value||'').trim();
   if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)){toast('Type a web address starting with https://');return}
   await lref('pathways/p'+Date.now().toString(36)).set({name:(name||url.replace(/^https?:\/\//,'')).slice(0,60),at:Date.now(),kind:'link',url:url.slice(0,400)});addLog('Pathway link added: '+(name||url));toast('Pathway link added')}
  async function delPw(id){const w=pws.find(x=>x.id===id);await lref('pathways/'+id).remove();for(const pg of (w&&w.pages)||[])lref('images/'+pg).remove().catch(()=>{});toast('Pathway deleted')}
@@ -840,7 +837,8 @@ const Ctl=(()=>{
   $('#cSaveP').addEventListener('submit',async e=>{e.preventDefault();const name=$('#cPName').value.trim();if(!name)return;
    customP.push({id:'p'+Date.now().toString(36),name:name.slice(0,40),rhythm:D.rhythm,pulse:D.pulse,st:D.st,v:{...D.v},at:Date.now()});LS.set('presets',customP);$('#cPName').value='';renderVit();toast('Preset saved on this phone')});
   const res=$('#tab-res');
-  $('#cFile').addEventListener('change',e=>{upload(e.target.files);e.target.value=''});
+  $('#cFile').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if($('#cKind').value==='Pathway')addPwFiles(fs);else upload(fs)});
+  $('#cKind').addEventListener('change',e=>{$('#cFile').accept=e.target.value==='Pathway'?'application/pdf,image/*':'image/*'});
   res.addEventListener('click',async e=>{const t=e.target,d=t.closest('[data-delay]');if(d){delay=+d.dataset.delay;renderRes();return}
    const lb=t.closest('[data-lib]');if(lb){const a=lb.dataset.lib;
     if(a==='set'){const v=slug($('#cLibIn').value).slice(0,13);if(!LIBRE.test(v)){toast('Use 6 to 13 letters or numbers');return}libCode=v;LS.set('libcode',v);watchCases();toast('Case library '+v+' ready')}
@@ -934,7 +932,11 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
  addEventListener('appinstalled',()=>{$('#hInst').hidden=true;toast('Installed')})}
 
 /* ---------- UPLOAD FROM THE RESULTS SCREEN: goes to the session, shows in the controller to release ---------- */
-$('#rFile').addEventListener('change',async e=>{const files=[...e.target.files].filter(f=>f.type.startsWith('image/'));e.target.value='';if(!files.length)return;
+$('#rKind').addEventListener('change',e=>{$('#rFile').accept=e.target.value==='Pathway'?'application/pdf,image/*':'image/*'});
+$('#rFile').addEventListener('change',async e=>{if($('#rKind').value==='Pathway'){const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  if(!fdb||!code){toast('Not linked to a session yet');return}if(!S.lib){toast('Add your first pathway from the controller phone (Results → type Pathway → Upload). After that you can add them here too.');return}
+  try{const r=await savePw(S.lib,'',fs,t=>{if(t)toast(t)});toast(`Pathway "${r.name}" added. Press Pathways to see it.`)}catch(err){toast('Could not add the pathway: '+(err.message||'error'))}return}
+ const files=[...e.target.files].filter(f=>f.type.startsWith('image/'));e.target.value='';if(!files.length)return;
  if(!fdb||!code){toast('Not linked to a session yet');return}const kind=$('#rKind').value;let n=0;
  for(const f of files){toast(`Uploading ${n+1} of ${files.length}…`);try{const data=await compress(f);const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   await sref('images/'+id).set(data);await sref('imeta/'+id).set({name:f.name.replace(/\.[^.]+$/,'').slice(0,60),kind,at:Date.now(),shared:true});imgCache[id]=data;n++}catch(err){toast('Could not upload '+f.name)}}
@@ -943,6 +945,12 @@ $('#rFile').addEventListener('change',async e=>{const files=[...e.target.files].
 const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('edsim',1);r.onupgradeneeded=()=>r.result.createObjectStore('media',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=async(mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('media',mode),out=fn(t.objectStore('media'));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})};
  return{all:()=>tx('readonly',s=>s.getAll()),put:m=>tx('readwrite',s=>s.put(m)),del:id=>tx('readwrite',s=>s.delete(id))}})();
+async function savePw(lib,name,files,msg){const pages=[],ref=pth=>fdb.ref('sessions/LIB'+lib+'/'+pth);msg=msg||(()=>{});
+ for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){msg('Reading the PDF…');for(const d of await pdfPages(f,n=>msg(`Converting page ${n}…`)))pages.push(d)}else if(f.type.startsWith('image/'))pages.push(await compress(f))}
+ if(!pages.length)throw new Error('choose a PDF or photos');
+ name=(name||'').trim()||files[0].name.replace(/\.[^.]+$/,'');const ids=[];
+ for(let i=0;i<pages.length;i++){msg(`Saving page ${i+1} of ${pages.length}…`);const id='pw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await ref('images/'+id).set(pages[i]);ids.push(id)}
+ await ref('pathways/p'+Date.now().toString(36)).set({name:name.slice(0,60),at:Date.now(),kind:'img',pages:ids});msg('');return {name,n:ids.length}}
 const cleanPw=o=>Object.entries(o||{}).filter(([,w])=>w&&typeof w.name==='string').map(([id,w])=>({id,name:w.name.slice(0,60),at:+w.at||0,kind:w.kind==='link'?'link':'img',url:typeof w.url==='string'&&/^https?:\/\//i.test(w.url)?w.url:'',pages:Array.isArray(w.pages)?w.pages.filter(x=>typeof x==='string').slice(0,40):[]})).filter(w=>w.kind==='link'?!!w.url:w.pages.length>0).sort((a,b)=>a.name.localeCompare(b.name));
 /* PDF pathways are turned into page images on the phone (pdf.js, loaded only when needed) */
 let pdfLib=null;
