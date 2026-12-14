@@ -2,19 +2,82 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "admins": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && auth.token.email != null && auth.token.firebase.sign_in_provider === 'password' && !root.child('admins').exists()",
+        ".validate": "newData.child('email').isString()"
+      }
+    },
+    "allow": {
+      ".read": "(auth != null && root.child('admins').child(auth.uid).exists())",
+      "$k": {
+        ".read": "auth != null && auth.token.email != null && $k === auth.token.email.toLowerCase().replace('.', ',')",
+        ".write": "(auth != null && root.child('admins').child(auth.uid).exists())",
+        ".validate": "newData.child('email').isString()"
+      }
+    },
+    "users": {
+      ".read": "(auth != null && root.child('admins').child(auth.uid).exists())",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "cases": {
+      ".read": "(auth != null && auth.token.email != null && (root.child('admins').child(auth.uid).exists() || root.child('allow').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+      "$id": {
+        ".write": "(auth != null && auth.token.email != null && (root.child('admins').child(auth.uid).exists() || root.child('allow').child(auth.token.email.toLowerCase().replace('.', ',')).exists())) && (data.exists() ? (data.child('owner').val() === auth.uid || (auth != null && root.child('admins').child(auth.uid).exists())) : newData.child('owner').val() === auth.uid)",
+        ".validate": "newData.child('owner').val() === (data.exists() ? data.child('owner').val() : auth.uid) && newData.child('name').isString() && newData.child('name').val().length <= 60"
+      }
+    },
+    "pathways": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "(auth != null && auth.token.email != null && (root.child('admins').child(auth.uid).exists() || root.child('allow').child(auth.token.email.toLowerCase().replace('.', ',')).exists())) && (data.exists() ? (data.child('owner').val() === auth.uid || (auth != null && root.child('admins').child(auth.uid).exists())) : newData.child('owner').val() === auth.uid)",
+        ".validate": "newData.child('owner').val() === (data.exists() ? data.child('owner').val() : auth.uid) && newData.child('name').isString() && newData.child('name').val().length <= 60"
+      }
+    },
+    "media": {
+      "$id": {
+        ".write": "(auth != null && auth.token.email != null && (root.child('admins').child(auth.uid).exists() || root.child('allow').child(auth.token.email.toLowerCase().replace('.', ',')).exists())) && (data.exists() ? (data.child('o').val() === auth.uid || (auth != null && root.child('admins').child(auth.uid).exists())) : newData.child('o').val() === auth.uid)",
+        ".read": "auth != null",
+        ".validate": "newData.child('o').val() === (data.exists() ? data.child('o').val() : auth.uid) && newData.child('d').isString() && newData.child('d').val().length < 1500000"
+      }
+    },
     "lobby": {
       ".read": "auth != null",
       "$code": {
-        ".write": "auth != null",
+        ".write": "(auth != null && auth.token.email != null && (root.child('admins').child(auth.uid).exists() || root.child('allow').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
         ".validate": "$code.matches(/^[A-Z0-9]{3,16}$/) && newData.child('name').isString() && newData.child('name').val().length <= 20"
       }
     },
     "sessions": {
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null",
+        ".write": "(auth != null && auth.token.email != null && (root.child('admins').child(auth.uid).exists() || root.child('allow').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
         ".validate": "$code.matches(/^[A-Z0-9]{3,16}$/)",
-        "images": { "$id": { ".validate": "newData.isString() && newData.val().length < 1500000" } }
+        "peers": {
+          ".write": "auth != null"
+        },
+        "mevents": {
+          ".write": "auth != null"
+        },
+        "abpz": {
+          ".write": "auth != null"
+        },
+        "dfb": {
+          ".write": "auth != null"
+        },
+        "imeta": {
+          ".write": "auth != null"
+        },
+        "images": {
+          ".write": "auth != null",
+          "$id": {
+            ".validate": "newData.isString() && newData.val().length < 1500000"
+          }
+        }
       }
     }
   }

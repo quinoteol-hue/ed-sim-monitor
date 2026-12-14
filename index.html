@@ -50,6 +50,8 @@ button{cursor:pointer}
 .sbox p{color:var(--mut);margin:0 0 14px;font-size:15px}
 .btn.big{min-height:56px;font-size:18px;width:100%}
 #hCode{width:100%;min-height:56px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font:700 28px "Barlow Condensed",sans-serif;letter-spacing:.02em;text-align:center}
+.acc{margin-bottom:16px}.acc form{display:grid;gap:8px}.acc input,.adm input{width:100%;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font-size:17px}
+.acc .jbtns{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.adm{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.adm summary{cursor:pointer;font-weight:700;min-height:36px}
 .hname{width:100%;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font-size:18px;margin-bottom:10px;text-align:center}
 .jbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .cfgwarn{background:#fff3cd;color:#5c4400;border-radius:10px;padding:10px 14px;margin:0 0 20px}
@@ -280,6 +282,7 @@ html.dark-dev,html.dark-dev body{background:#000}
   <p class="cfgwarn" id="hCfg" hidden>Not set up yet: the Firebase settings are missing, so devices can't link.</p>
   <div class="inst" id="hInst" hidden><div><b>Install the app</b><span id="hInstTxt">Put ED Sim Monitor on this device's home screen so it opens like an app.</span></div><button class="btn pri" id="hInstBtn" type="button">Install</button></div>
   <div class="sbox live" id="hLive"><h2>Sessions running now</h2><p>Tap what this device should be. No code or QR needed.</p><div id="hList"><p class="empty">Looking for sessions…</p></div><button class="btn ghost sm" id="hRefresh" type="button">Refresh</button></div>
+  <div class="sbox acc" id="hAcc" hidden></div>
   <div class="sess">
     <div class="sbox"><h2>Run a scenario</h2><p>Start on the phone you'll control from. The session is named after the patient. Other devices then see it in "Sessions running now".</p><input id="hNewName" class="hname" maxlength="16" placeholder="Patient name (optional)" autocomplete="off" aria-label="Patient name for the new session"><button class="btn pri big" id="hStart" type="button">Start a new session</button><p class="note" id="hMine" hidden></p></div>
     <div class="sbox"><h2>Join a session</h2><p>Type the patient's name shown on the controller, then choose what this device is.</p><form id="hJoin" autocomplete="off"><input id="hCode" maxlength="20" placeholder="Patient name" autocapitalize="characters" spellcheck="false" aria-label="Patient name"><div class="jbtns"><button class="btn" data-join="monitor">Monitor</button><button class="btn" data-join="results">Results</button><button class="btn" data-join="control">Controller</button></div></form></div>
@@ -426,7 +429,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261214150132';
+const APP_V='20261214173755';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -437,6 +440,17 @@ const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUp
 const NAMES=['Sian Rees','Owen Lee','Nia Ray','Huw Day','Ffion Lin','Rhys Cole','Elin Ford','Tom Hale','Cai Ross','Mali Hart','Dai Bell','Gwen Fox','Ieu Hill','Lowri Ash','Alun Kay','Beth Lane','Gwyn Sale','Erin Moss','Iwan Holt','Cerys May'];
 const randName=(not)=>{let n;do{n=NAMES[Math.floor(Math.random()*NAMES.length)]}while(n===not);return n};
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
+/* ---------- instructor accounts ----------
+   ACC.on: null = not checked yet, false = old database rules (no logins, case library codes), true = accounts switched on.
+   Usernames without @ become <name>@users.edsim.app behind the scenes. Learners never sign in. */
+const ACC={on:null,user:null,admin:false,staff:false,noAdmin:false};
+const UDOM='users.edsim.app';
+const toEmail=u=>{u=String(u||'').trim().toLowerCase();return u.includes('@')?u:u.replace(/[^a-z0-9._-]/g,'')+'@'+UDOM};
+const shownName=e=>{e=String(e||'');return e.endsWith('@'+UDOM)?e.slice(0,-UDOM.length-1):e};
+const ekey=e=>String(e||'').toLowerCase().split('.').join(',');
+const me0=()=>({owner:ACC.user.uid,ownerName:shownName(ACC.user.email)});
+const canRun=()=>ACC.on===false||ACC.staff;   // may start / control a session
+const accLib=()=>ACC.on===true&&ACC.staff;    // case library lives in the accounts area
 const qcode=slug(new URLSearchParams(location.search).get('s')||'');
 const code=CODE_RE.test(qcode)?qcode:null;
 const deviceId=Math.random().toString(36).slice(2,12)+Date.now().toString(36);
@@ -612,9 +626,9 @@ const Res=(()=>{
  function resetT(){sc=1;tx=ty=0;inv=false;$('#rBr').value=100;$('#rCt').value=100;applyT()}
  /* Pathways: learners open them from the Pathways button; a newly released result takes the screen back */
  let pwMode=false,pwList=[],pwLib='',pwRef=null,pwSel=null,pwPage=0;const pwImg={},pwLoading=new Set();
- function watchPwR(){if(!fdb||S.lib===pwLib)return;pwLib=S.lib;if(pwRef){pwRef.off();pwRef=null}pwList=[];if(!pwLib)return;
-  pwRef=fdb.ref('sessions/LIB'+pwLib+'/pathways');pwRef.on('value',s=>{pwList=cleanPw(s.val());render()},()=>{})}
- function pwSrc(id){if(pwImg[id])return pwImg[id];if(!pwLoading.has(id)&&pwLib){pwLoading.add(id);fdb.ref('sessions/LIB'+pwLib+'/images/'+id).once('value').then(s=>{const d=s.val();if(typeof d==='string'&&d.startsWith('data:image/')){pwImg[id]=d;render()}}).catch(()=>{}).finally(()=>pwLoading.delete(id))}return''}
+ function watchPwR(){if(!fdb||ACC.on===null)return;const want=ACC.on?'ACC':S.lib;if(want===pwLib)return;pwLib=want;if(pwRef){pwRef.off();pwRef=null}pwList=[];if(!pwLib)return;
+  pwRef=fdb.ref(ACC.on?'pathways':'sessions/LIB'+pwLib+'/pathways');pwRef.on('value',s=>{pwList=cleanPw(s.val());render()},()=>{})}
+ function pwSrc(id){if(pwImg[id])return pwImg[id];if(!pwLoading.has(id)&&pwLib){pwLoading.add(id);fdb.ref(pwLib==='ACC'?'media/'+id+'/d':'sessions/LIB'+pwLib+'/images/'+id).once('value').then(s=>{const d=s.val();if(typeof d==='string'&&d.startsWith('data:image/')){pwImg[id]=d;render()}}).catch(()=>{}).finally(()=>pwLoading.delete(id))}return''}
  function renderPw(){const w=pwList.find(x=>x.id===pwSel&&x.kind==='img');
   $('#rList').innerHTML='<h4>Pathways</h4>'+(pwList.length?pwList.map(x=>`<button class="ri${x.id===pwSel?' on':''}" data-pw="${esc(x.id)}"><span class="pwi">${x.kind==='link'?'LINK':'PATH'}</span><span><b>${esc(x.name)}</b><small>${x.kind==='link'?'Opens in a new tab':x.pages.length+' page'+(x.pages.length===1?'':'s')}</small></span></button>`).join(''):'<p class="empty">No pathways added yet.</p>')+'<button class="ri" data-pwback="1"><span class="pwi">←</span><span><b>Back to results</b></span></button>';
   const s=w?pwSrc(w.pages[pwPage]):'';
@@ -655,7 +669,7 @@ const Res=(()=>{
   v.addEventListener('pointermove',e=>{if(!drag)return;tx=e.clientX-drag.x;ty=e.clientY-drag.y;applyT()});
   v.addEventListener('pointerup',()=>drag=null);v.addEventListener('dblclick',()=>{sc=1;tx=ty=0;applyT()});
   addEventListener('keydown',e=>{if(role!=='results'||img().hidden)return;if(e.key==='+'||e.key==='=')sc=clamp(sc*1.25,0.5,8);else if(e.key==='-')sc=clamp(sc/1.25,0.5,8);else if(e.key==='0'){sc=1;tx=ty=0}else if(e.key==='i')inv=!inv;else return;applyT()})}
- return{init,render,show(){clearInterval(timer);timer=setInterval(render,1000);render()},hide(){clearInterval(timer)}};
+ return{init,render,pw(){watchPwR();render()},show(){clearInterval(timer);timer=setInterval(render,1000);render()},hide(){clearInterval(timer)}};
 })();
 
 /* ---------- CONTROLLER ---------- */
@@ -698,29 +712,54 @@ const Ctl=(()=>{
  const LIBRE=/^[A-Z0-9]{6,13}$/;let libCode=LS.get('libcode',''),cases=[],casesRef=null;
  /* stored under sessions/LIB<code>: allowed by the existing database rules, never listed as a running session */
  const lref=pth=>fdb.ref('sessions/LIB'+libCode+(pth?'/'+pth:''));
+ /* with accounts on, cases/pathways/media live at the top level and belong to their owner (old library codes can be imported) */
+ const libReady=()=>accLib()||(ACC.on===false&&LIBRE.test(libCode));
+ const cref=pth=>accLib()?fdb.ref(pth):lref(pth);
+ const me=()=>ACC.user?{owner:ACC.user.uid,ownerName:shownName(ACC.user.email)}:{};
+ const mayEdit=x=>!accLib()||x.owner===ACC.user.uid||ACC.admin;
+ async function getImg(id){if(accLib())return (await fdb.ref('media/'+id+'/d').once('value')).val();return (await lref('images/'+id).once('value')).val()}
+ async function putImg(id,d){if(accLib()){const r=fdb.ref('media/'+id);if((await r.child('o').once('value')).exists())return;await r.set({o:ACC.user.uid,d});return}await lref('images/'+id).set(d)}
+ const delImg=id=>(accLib()?fdb.ref('media/'+id):lref('images/'+id)).remove().catch(()=>{});
+ async function importLib(c){c=slug(c).slice(0,13);if(!LIBRE.test(c)){toast('Type the old library code (6 to 13 letters or numbers)');return}
+  const old=(await fdb.ref('sessions/LIB'+c).once('value')).val();if(!old){toast('Nothing found under library '+c);return}
+  let n=0,bad=0;const imgs=old.images||{},meta=me();
+  for(const [id,d] of Object.entries(imgs)){if(typeof d!=='string')continue;toast(`Copying image ${++n} of ${Object.keys(imgs).length}…`);try{await putImg(id,d)}catch(e){bad++}}
+  for(const [id,cs] of Object.entries(old.cases||{})){if(!cs||typeof cs.name!=='string')continue;try{if(!(await fdb.ref('cases/'+id).once('value')).exists())await fdb.ref('cases/'+id).set({...meta,name:cs.name.slice(0,60),at:+cs.at||Date.now(),items:cs.items||{}})}catch(e){bad++}}
+  for(const [id,w] of Object.entries(old.pathways||{})){if(!w||typeof w.name!=='string')continue;try{if(!(await fdb.ref('pathways/'+id).once('value')).exists())await fdb.ref('pathways/'+id).set({...meta,name:w.name.slice(0,60),at:+w.at||Date.now(),kind:w.kind==='link'?'link':'img',...(w.kind==='link'?{url:String(w.url||'')}:{pages:w.pages||[]})})}catch(e){bad++}}
+  if(!bad){await fdb.ref('sessions/LIB'+c).remove().catch(()=>{});if(libCode===c){libCode='';LS.set('libcode','')}LS.set('imported.'+c,1);addLog('Old library '+c+' moved into your account');toast('Library '+c+' moved into your account')}
+  else toast(`Copied with ${bad} problem${bad===1?'':'s'}. The old library was kept; try again.`);renderCases()}
  /* ---------- pathways: kept with the case library (sessions/LIB<code>/pathways + images), shown on the results screen behind a Pathways button ---------- */
  let pws=[],pwRef=null,pwBusy='';
- function ensureLib(){if(LIBRE.test(libCode))return;const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';libCode='SIM'+Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('');LS.set('libcode',libCode);watchCases();toast('Library '+libCode+' created for your pathways and cases')}
- function syncLib(){if(role==='control'&&S.seq&&LIBRE.test(libCode)&&S.lib!==libCode){S.lib=libCode;publish()}}
- function watchPw(){if(pwRef){pwRef.off();pwRef=null}pws=[];if(!fdb||!LIBRE.test(libCode)){renderPw();return}
-  pwRef=lref('pathways');pwRef.on('value',s=>{pws=cleanPw(s.val());renderPw()},()=>{})}
+ function ensureLib(){if(ACC.on!==false||LIBRE.test(libCode))return;const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';libCode='SIM'+Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('');LS.set('libcode',libCode);watchCases();toast('Library '+libCode+' created for your pathways and cases')}
+ function syncLib(){if(ACC.on!==false)return;if(role==='control'&&S.seq&&LIBRE.test(libCode)&&S.lib!==libCode){S.lib=libCode;publish()}}
+ function watchPw(){if(pwRef){pwRef.off();pwRef=null}pws=[];if(!fdb||!libReady()){renderPw();return}
+  pwRef=cref('pathways');pwRef.on('value',s=>{pws=cleanPw(s.val());renderPw()},()=>{})}
  function renderPw(){const el=$('#cPw');if(!el)return;
   el.innerHTML=`<p class="note" style="margin-top:0">Tip: you can also pick <b>Pathway</b> in the type list at the top and press Upload. Learners press <b>Pathways</b> on the results screen to open these whenever they like. They are not tied to a patient.</p>
-   ${pws.length?pws.map(w=>`<div class="case"><div><b>${esc(w.name)}</b><small>${w.kind==='link'?'Web link · '+esc(w.url.replace(/^https?:\/\//,'').slice(0,40)):w.pages.length+' page'+(w.pages.length===1?'':'s')}</small></div><div class="acts"><button class="btn sm danger" data-pw="del" data-id="${esc(w.id)}" type="button">Delete</button></div></div>`).join(''):'<p class="empty">No pathways yet.</p>'}
+   ${pws.length?pws.map(w=>`<div class="case"><div><b>${esc(w.name)}</b><small>${accLib()&&w.ownerName?'by '+esc(w.ownerName)+' · ':''}${w.kind==='link'?'Web link · '+esc(w.url.replace(/^https?:\/\//,'').slice(0,40)):w.pages.length+' page'+(w.pages.length===1?'':'s')}</small></div><div class="acts">${mayEdit(w)?`<button class="btn sm danger" data-pw="del" data-id="${esc(w.id)}" type="button">Delete</button>`:''}</div></div>`).join(''):'<p class="empty">No pathways yet.</p>'}
    <div class="row" style="margin-top:8px"><input id="cPwName" maxlength="60" placeholder="Pathway name, e.g. Sepsis pathway"></div>
    <div class="row"><label class="btn pri">Add PDF or photos<input type="file" id="cPwFile" accept="application/pdf,image/*" multiple hidden></label><input id="cPwUrl" maxlength="400" placeholder="…or a web link https://"><button class="btn" data-pw="link" type="button">Add link</button></div>
    <p class="note" id="cPwMsg">${esc(pwBusy)}</p>`}
  async function addPwFiles(files){if(!fdb){toast('Not linked yet');return}ensureLib();const nm=$('#cPwName'),msg=t=>{pwBusy=t;const m=$('#cPwMsg');if(m)m.textContent=t;const u=$('#cUpMsg');if(u)u.textContent=t};
-  try{const r=await savePw(libCode,nm?nm.value:'',files,msg);if(nm)nm.value='';addLog('Pathway added: '+r.name);toast(`Pathway "${r.name}" added (${r.n} page${r.n===1?'':'s'}). It's under the Pathways button on the results screen.`)}
+  try{const r=await savePw(accLib()?me():libCode,nm?nm.value:'',files,msg);if(nm)nm.value='';addLog('Pathway added: '+r.name);toast(`Pathway "${r.name}" added (${r.n} page${r.n===1?'':'s'}). It's under the Pathways button on the results screen.`)}
   catch(e){msg('');toast('Could not add the pathway: '+(e.message||'error'))}}
  async function addPwLink(){if(!fdb){toast('Not linked yet');return}ensureLib();const name=($('#cPwName').value||'').trim(),url=($('#cPwUrl').value||'').trim();
   if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)){toast('Type a web address starting with https://');return}
-  await lref('pathways/p'+Date.now().toString(36)).set({name:(name||url.replace(/^https?:\/\//,'')).slice(0,60),at:Date.now(),kind:'link',url:url.slice(0,400)});addLog('Pathway link added: '+(name||url));toast('Pathway link added')}
- async function delPw(id){const w=pws.find(x=>x.id===id);await lref('pathways/'+id).remove();for(const pg of (w&&w.pages)||[])lref('images/'+pg).remove().catch(()=>{});toast('Pathway deleted')}
- function watchCases(){watchPw();syncLib();if(casesRef){casesRef.off();casesRef=null}cases=[];if(!fdb||!LIBRE.test(libCode)){renderCases();return}
-  casesRef=lref('cases');casesRef.on('value',s=>{const o=s.val()||{};cases=Object.entries(o).filter(([,c])=>c&&typeof c.name==='string').map(([id,c])=>({id,name:c.name.slice(0,60),at:+c.at||0,items:c.items&&typeof c.items==='object'?Object.entries(c.items).map(([iid,m])=>({id:iid,name:String(m&&m.name||'').slice(0,60),kind:String(m&&m.kind||'').slice(0,20)})):[]})).sort((a,b)=>b.at-a.at);renderCases()},()=>{$('#cCaseLib').innerHTML='<p class="empty">Could not open the case library.</p>'})}
+  await cref('pathways/p'+Date.now().toString(36)).set({...(accLib()?me():{}),name:(name||url.replace(/^https?:\/\//,'')).slice(0,60),at:Date.now(),kind:'link',url:url.slice(0,400)});addLog('Pathway link added: '+(name||url));toast('Pathway link added')}
+ async function delPw(id){const w=pws.find(x=>x.id===id);await cref('pathways/'+id).remove();for(const pg of (w&&w.pages)||[])delImg(pg);toast('Pathway deleted')}
+ function watchCases(){watchPw();syncLib();if(casesRef){casesRef.off();casesRef=null}cases=[];if(!fdb||!libReady()){renderCases();return}
+  casesRef=cref('cases');casesRef.on('value',s=>{const o=s.val()||{};cases=Object.entries(o).filter(([,c])=>c&&typeof c.name==='string').map(([id,c])=>({id,name:c.name.slice(0,60),at:+c.at||0,owner:String(c.owner||''),ownerName:String(c.ownerName||'').slice(0,40),items:c.items&&typeof c.items==='object'?Object.entries(c.items).map(([iid,m])=>({id:iid,name:String(m&&m.name||'').slice(0,60),kind:String(m&&m.kind||'').slice(0,20)})):[]})).sort((a,b)=>b.at-a.at);renderCases()},()=>{$('#cCaseLib').innerHTML='<p class="empty">Could not open the case library.</p>'})}
  const caseMatch=c=>{const p=slug(S.patient);return p&&p!=='SIMPATIENT'&&slug(c.name).includes(p)?1:0};
  function renderCases(){const el=$('#cCaseLib');if(!el)return;
+  if(ACC.on===true&&!ACC.staff){el.innerHTML='<p class="empty">Sign in as an approved instructor on the start page to use the case library.</p>';return}
+  if(accLib()){const n=libAll().length,dt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),uid=ACC.user.uid,oldc=LIBRE.test(libCode)&&!LS.get('imported.'+libCode,0)?libCode:'';
+   const row=c=>`<div class="case"><div><b>${esc(c.name)}${caseMatch(c)?' <span class="ptag">this patient</span>':''}</b><small>${c.owner===uid?'Yours':'by '+esc(c.ownerName||'another instructor')} · ${c.items.length} image${c.items.length===1?'':'s'} · saved ${dt(c.at)}${c.items.length?' · '+esc([...new Set(c.items.map(i=>i.kind).filter(Boolean))].join(', ')):''}</small></div><div class="acts"><button class="btn sm pri" data-lib="load" data-id="${esc(c.id)}" type="button">Load</button>${mayEdit(c)?`<button class="btn sm danger" data-lib="del" data-id="${esc(c.id)}" type="button">Delete</button>`:''}</div></div>`;
+   const srt=a=>[...a].sort((x,y)=>caseMatch(y)-caseMatch(x)||y.at-x.at),mine=srt(cases.filter(c=>c.owner===uid)),team=srt(cases.filter(c=>c.owner!==uid));
+   el.innerHTML=`<p class="note" style="margin-top:0">Signed in as <b>${esc(shownName(ACC.user.email))}</b>. Everyone approved can load any case; only its owner${ACC.admin?' and you (admin)':' and the admin'} can delete it.</p>
+    <div class="row"><input id="cCaseName" maxlength="60" value="${esc(S.patient&&S.patient!=='SIM PATIENT'?S.patient:'')}" placeholder="Case name, e.g. Inferior STEMI – Tom Hale"><button class="btn pri" data-lib="save" type="button" ${n?'':'disabled'}>Save ${n} image${n===1?'':'s'} as a case</button></div>
+    <p class="note"><b>My cases</b></p>${mine.length?mine.map(row).join(''):'<p class="empty">No cases of yours yet. Add images above, then save them as a case.</p>'}
+    ${team.length?'<p class="note"><b>Other instructors\' cases</b></p>'+team.map(row).join(''):''}
+    <details class="other"><summary>Move an old library code into my account</summary><p class="note">Cases and pathways saved before logins used a library code. Moving them makes them yours and removes the old copy.</p><div class="row"><input id="cImpIn" maxlength="13" value="${esc(oldc)}" placeholder="Old library code" autocapitalize="characters" autocomplete="off"><button class="btn" data-lib="imp" type="button">Move into my account</button></div></details>`;return}
   if(!LIBRE.test(libCode)){el.innerHTML=`<p class="note" style="margin-top:0">Choose a library code to keep cases (images and names) permanently. Type the same code on any phone to see your saved cases. Anyone you give the code to can see them, so use anonymised images only.</p><div class="row"><input id="cLibIn" maxlength="13" placeholder="Library code, e.g. RGHSIMS" autocapitalize="characters" autocomplete="off"><button class="btn pri" data-lib="set" type="button">Use this code</button></div>`;return}
   const n=libAll().length,dt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   el.innerHTML=`<div class="row"><span>Library <b>${esc(libCode)}</b></span><button class="btn sm ghost" data-lib="change" type="button">Change code</button></div>
@@ -729,19 +768,19 @@ const Ctl=(()=>{
  async function saveCase(name){const items=libAll();if(!items.length)return;name=(name||'').trim()||('Case '+new Date().toLocaleDateString('en-GB'));
   const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),meta={};let n=0;
   for(const m of items){let data=m.data||imgCache[m.id];if(!data){try{data=(await sref('images/'+m.id).once('value')).val()}catch(e){}}
-   if(typeof data!=='string'||!data.startsWith('data:image/'))continue;toast(`Saving ${n+1} of ${items.length}…`);await lref('images/'+m.id).set(data);meta[m.id]={name:m.name||'',kind:m.kind||''};n++}
+   if(typeof data!=='string'||!data.startsWith('data:image/'))continue;toast(`Saving ${n+1} of ${items.length}…`);await putImg(m.id,data);meta[m.id]={name:m.name||'',kind:m.kind||''};n++}
   if(!n){toast('Could not read the images to save');return}
-  await lref('cases/'+id).set({name:name.slice(0,60),at:Date.now(),items:meta});addLog(`Case saved to library: ${name} (${n} images)`);toast(`Saved "${name}" with ${n} image${n===1?'':'s'}`)}
+  await cref('cases/'+id).set({...(accLib()?me():{}),name:name.slice(0,60),at:Date.now(),items:meta});addLog(`Case saved to library: ${name} (${n} images)`);toast(`Saved "${name}" with ${n} image${n===1?'':'s'}`)}
  async function loadCase(c){let n=0;for(const it of c.items){const have=lib.find(x=>x.id===it.id);
    if(have&&mine(have))continue;
    if(have&&!have.pt){have.pt=code;have.ptName=S.patient;await IDB.put(have);n++;continue}
-   let d=have?have.data:null;if(!d){try{d=(await lref('images/'+it.id).once('value')).val()}catch(e){}}
+   let d=have?have.data:null;if(!d){try{d=await getImg(it.id)}catch(e){}}
    if(typeof d!=='string'||!d.startsWith('data:image/'))continue;
    const m={id:have?it.id+'_'+code.toLowerCase():it.id,name:it.name,kind:it.kind,data:d,at:Date.now(),pt:code,ptName:S.patient};
    if(lib.some(x=>x.id===m.id&&mine(x)))continue;await IDB.put(m);lib.unshift(m);n++}
   renderRes();addLog(`Case loaded from library: ${c.name}`);toast(n?`Loaded ${n} image${n===1?'':'s'} from "${c.name}" for ${S.patient}. Release them when ready.`:'Those images are already in this session')}
- async function deleteCase(id){await lref('cases/'+id).remove();const used=new Set(cases.filter(c=>c.id!==id).flatMap(c=>c.items.map(i=>i.id)));const c=cases.find(x=>x.id===id);
-  for(const it of (c?c.items:[]))if(!used.has(it.id))lref('images/'+it.id).remove().catch(()=>{});toast('Case deleted')}
+ async function deleteCase(id){await cref('cases/'+id).remove();const used=new Set(cases.filter(c=>c.id!==id).flatMap(c=>c.items.map(i=>i.id)));const c=cases.find(x=>x.id===id);
+  for(const it of (c?c.items:[]))if(!used.has(it.id))delImg(it.id);toast('Case deleted')}
  function renderRes(){renderCases();renderPw();
   $('#cWhere').innerHTML=WHERE.map(([k,l])=>`<button data-where="${k}" class="${S.resMode===k?'on':''}">${l}</button>`).join('');whereNow();
   $('#cOpen').innerHTML=[[1,'Open it on screen'],[0,'List only, they click']].map(([k,l])=>`<button data-open="${k}" class="${(S.autoOpen?1:0)===k?'on':''}">${l}</button>`).join('');
@@ -843,6 +882,7 @@ const Ctl=(()=>{
    const lb=t.closest('[data-lib]');if(lb){const a=lb.dataset.lib;
     if(a==='set'){const v=slug($('#cLibIn').value).slice(0,13);if(!LIBRE.test(v)){toast('Use 6 to 13 letters or numbers');return}libCode=v;LS.set('libcode',v);watchCases();toast('Case library '+v+' ready')}
     else if(a==='change'){libCode='';LS.set('libcode','');watchCases()}
+    else if(a==='imp'){lb.disabled=true;try{await importLib($('#cImpIn').value)}catch(err){toast('Could not move it: '+(err.code||err.message||'error'))}lb.disabled=false}
     else if(a==='save'){lb.disabled=true;try{await saveCase($('#cCaseName').value)}catch(err){toast('Could not save the case: '+(err.code||err.message||'error'))}lb.disabled=false}
     else if(a==='load'){const c=cases.find(x=>x.id===lb.dataset.id);if(c){lb.disabled=true;try{await loadCase(c)}catch(err){toast('Could not load the case')}lb.disabled=false}}
     else if(a==='del'){if(lb.dataset.arm!=='1'){lb.dataset.arm='1';lb.textContent='Tap to confirm';setTimeout(()=>{if(lb.isConnected){lb.dataset.arm='';lb.textContent='Delete'}},3000);return}try{await deleteCase(lb.dataset.id)}catch(err){toast('Could not delete')}}
@@ -893,10 +933,75 @@ addEventListener('hashchange',route);route();
 /* ---------- HOME ---------- */
 const hasCfg=!!(window.firebase&&CFG.apiKey&&!String(CFG.apiKey).startsWith('PASTE'));
 $('#hCfg').hidden=hasCfg;
-async function fbReady(){if(fdb)return fdb;if(!hasCfg)throw new Error('Firebase settings missing');if(!firebase.apps.length)firebase.initializeApp(CFG);if(!firebase.auth().currentUser)await firebase.auth().signInAnonymously();fdb=firebase.database();return fdb}
+let fbInit=null;
+function fbReady(){if(fdb)return Promise.resolve(fdb);if(!hasCfg)return Promise.reject(new Error('Firebase settings missing'));
+ return fbInit||(fbInit=(async()=>{if(!firebase.apps.length)firebase.initializeApp(CFG);
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&LS.get('emu',0)){firebase.auth().useEmulator('http://127.0.0.1:9099');firebase.database().useEmulator('127.0.0.1',9000)}
+  await new Promise(r=>{const u=firebase.auth().onAuthStateChanged(()=>{u();r()})});   // wait for a remembered instructor sign-in
+  if(!firebase.auth().currentUser)await firebase.auth().signInAnonymously();fdb=firebase.database();return fdb})().catch(e=>{fbInit=null;throw e}))}
+/* ---------- accounts: check mode and who is signed in ---------- */
+async function accRefresh(){try{await fbReady()}catch(e){accRender();return ACC}
+ try{const a=await fdb.ref('admins').once('value');ACC.on=true;ACC.noAdmin=!a.exists()}catch(e){if(ACC.on===null)ACC.on=false}
+ const u=firebase.auth().currentUser,usr=u&&!u.isAnonymous?u:null;let admin=false,staff=false;   // work out first, then switch in one go
+ if(ACC.on&&usr){try{admin=(await fdb.ref('admins/'+u.uid).once('value')).exists()}catch(e){}
+  try{staff=admin||(await fdb.ref('allow/'+ekey(u.email)).once('value')).exists()}catch(e){}
+  fdb.ref('users/'+u.uid).set({email:u.email,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
+ const changed=ACC.user!==usr||ACC.admin!==admin||ACC.staff!==staff;ACC.user=usr;ACC.admin=admin;ACC.staff=staff;
+ accRender();accAfter(changed);return ACC}
+const AUTHMSG={'auth/wrong-password':'Wrong username or password','auth/invalid-credential':'Wrong username or password','auth/invalid-login-credentials':'Wrong username or password','auth/user-not-found':'Wrong username or password',
+ 'auth/email-already-in-use':'That username already has an account. Use Sign in instead.','auth/weak-password':'The password needs at least 6 characters','auth/invalid-email':'Use letters and numbers only for the username (or a full email)',
+ 'auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection','auth/operation-not-allowed':'Sign-in is not switched on in Firebase yet (Authentication → Sign-in method → Email/Password)'};
+const authErr=e=>AUTHMSG[e&&e.code]||(e&&e.message)||'Something went wrong';
+async function accSignIn(user,pw,create){await fbReady();const em=toEmail(user);if(!em||em.startsWith('@'))throw {code:'auth/invalid-email'};
+ if(create){if(String(pw).length<6)throw {code:'auth/weak-password'};await firebase.auth().createUserWithEmailAndPassword(em,pw)}else await firebase.auth().signInWithEmailAndPassword(em,pw);
+ return accRefresh()}
+async function accSignOut(){await firebase.auth().signOut();await firebase.auth().signInAnonymously();return accRefresh()}
+function accHome(){return document.getElementById('hAcc')}
+let adminData={allow:{},users:{}},adminRefs=null;
+function adminWatch(){if(adminRefs||!ACC.admin)return;adminRefs=[fdb.ref('allow'),fdb.ref('users')];
+ adminRefs[0].on('value',s=>{adminData.allow=s.val()||{};accRender()},()=>{});adminRefs[1].on('value',s=>{adminData.users=s.val()||{};accRender()},()=>{})}
+function accRender(){const el=accHome();if(!el)return;el.hidden=ACC.on!==true;if(ACC.on!==true)return;
+ let h='';
+ if(!ACC.user){h=`<h2>Instructor sign in</h2><p>Instructors sign in to run sessions and keep their cases. <b>Learners don't need to sign in:</b> just tap Monitor or Results under "Sessions running now".</p>
+  <form id="hAccF" autocomplete="on"><input id="hAccU" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" placeholder="Username"><input id="hAccP" name="password" type="password" autocomplete="current-password" maxlength="100" placeholder="Password (6+ characters)">
+  <div class="jbtns"><button class="btn pri" data-acc="in" type="submit">Sign in</button><button class="btn" data-acc="new" type="button">Create account</button></div></form>
+  <p class="note">New instructor? Create an account, then ask the admin to approve your username.</p>`}
+ else{const nm=esc(shownName(ACC.user.email));
+  h=`<h2>Instructor</h2><p>Signed in as <b>${nm}</b>${ACC.admin?' · admin':ACC.staff?' · instructor':''}</p>`;
+  if(ACC.noAdmin)h+=`<p class="note">No admin yet. If this is your app, make this account the admin now.</p><div class="jbtns"><button class="btn pri" data-acc="claim" type="button">Make me the admin</button></div>`;
+  else if(!ACC.staff)h+=`<p class="note">Waiting for approval. Ask the admin to approve the username <b>${nm}</b>, then tap Check again.</p><div class="jbtns"><button class="btn" data-acc="re" type="button">Check again</button></div>`;
+  if(ACC.admin){adminWatch();const al=Object.values(adminData.allow).filter(a=>a&&a.email),ok=new Set(al.map(a=>a.email));
+   const pend=Object.values(adminData.users).filter(u=>u&&u.email&&!ok.has(u.email)&&u.email!==ACC.user.email);
+   h+=`<details class="adm" ${pend.length?'open':''}><summary>Manage instructors (${al.length} approved${pend.length?', '+pend.length+' waiting':''})</summary>
+    ${pend.length?'<p class="note"><b>Waiting for approval</b></p>'+pend.map(u=>`<div class="lrow"><div><b>${esc(shownName(u.email))}</b></div><div class="lb"><button class="btn pri" data-acc="ok" data-em="${esc(u.email)}" type="button">Approve</button></div></div>`).join(''):''}
+    <p class="note"><b>Approved instructors</b></p>${al.length?al.sort((a,b)=>a.email.localeCompare(b.email)).map(a=>`<div class="lrow"><div><b>${esc(shownName(a.email))}</b></div><div class="lb"><button class="btn danger" data-acc="rm" data-em="${esc(a.email)}" type="button">Remove</button></div></div>`).join(''):'<p class="empty">Nobody else yet.</p>'}
+    <div class="jbtns"><input id="hAccAdd" maxlength="60" autocapitalize="none" spellcheck="false" placeholder="Username to approve"><button class="btn" data-acc="add" type="button">Approve</button></div>
+    <p class="note">Approved instructors can run sessions, add cases and pathways, and use everyone's cases. Only the person who made a case (or you) can change or delete it.</p></details>`}
+  h+=`<div class="jbtns"><button class="btn ghost" data-acc="out" type="button">Sign out</button></div>`}
+ el.innerHTML=h}
+async function accAct(a,b){const v=id=>{const e=document.getElementById(id);return e?e.value:''};
+ try{if(a==='in'||a==='new'){const u=v('hAccU').trim(),pw=v('hAccP');if(!u||!pw){toast('Type a username and password');return}b.disabled=true;await accSignIn(u,pw,a==='new');toast(ACC.staff?'Signed in':ACC.noAdmin?'Account ready':'Account ready. Ask the admin to approve it.')}
+  else if(a==='out'){if(adminRefs){adminRefs.forEach(r=>r.off());adminRefs=null}await accSignOut();toast('Signed out')}
+  else if(a==='claim'){await fdb.ref('admins/'+ACC.user.uid).set({email:ACC.user.email,at:firebase.database.ServerValue.TIMESTAMP});await accRefresh();toast('You are the admin')}
+  else if(a==='re'){await accRefresh();toast(ACC.staff?'Approved. You can run sessions now.':'Not approved yet')}
+  else if(a==='ok'||a==='add'){const em=a==='ok'?b.dataset.em:toEmail(v('hAccAdd'));if(!em||em.startsWith('@')){toast('Type a username');return}
+   await fdb.ref('allow/'+ekey(em)).set({email:em,by:ACC.user.uid,at:firebase.database.ServerValue.TIMESTAMP});toast(shownName(em)+' approved')}
+  else if(a==='rm'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Remove'}},3000);return}
+   await fdb.ref('allow/'+ekey(b.dataset.em)).remove();toast(shownName(b.dataset.em)+' removed')}}
+ catch(e){toast(authErr(e))}finally{if(b)b.disabled=false}}
+document.addEventListener('click',e=>{const b=e.target.closest('#hAcc [data-acc]');if(!b)return;e.preventDefault();accAct(b.dataset.acc,b)});
+document.addEventListener('submit',e=>{if(e.target.id==='hAccF'){e.preventDefault();accAct('in',e.target.querySelector('[data-acc=in]'))}});
+/* after the account check: gate the controller, refresh lists */
+function accAfter(changed){if(typeof renderLobby==='function'&&lastLobby!==undefined)renderLobby(lastLobby);
+ const pend=LS.get('wantCtl',null);
+ if(role==='control'&&ACC.on&&!canRun()){LS.set('wantCtl',code);LS.set('flash','Sign in as an instructor to control a session');location.replace(location.pathname);return}   // full reload, so the controller starts cleanly later
+ if(!role&&pend&&canRun()&&ACC.on){LS.set('wantCtl',null);location.href=location.pathname+'?s='+pend+'#control';return}
+ if(role==='control'&&(changed||!accSeen))Ctl.watchCases();accSeen=true;if(role==='results')Res.pw()}
+let accSeen=false;
+
 const exists=async c=>(await fdb.ref('sessions/'+c+'/state').once('value')).exists();
 {const mine=LS.get('mine',null);if(mine&&mine.c&&CODE_RE.test(mine.c)){const e=$('#hMine');e.hidden=false;e.innerHTML='Your last session: <a href="?s='+mine.c+'#control">'+esc(mine.n)+'</a>'}}
-$('#hStart').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Starting…';
+$('#hStart').addEventListener('click',async e=>{const b=e.currentTarget;if(!canRun()){toast(ACC.user?'Your account is waiting for the admin to approve it':'Sign in as an instructor first');const f=$('#hAccU');if(f){f.scrollIntoView({block:'center'});f.focus()}return}b.disabled=true;b.textContent='Starting…';
  try{await fbReady();let want=$('#hNewName').value.trim().replace(/\s+/g,' ').slice(0,16),name=null;
   if(want){if(slug(want).length<3)throw new Error('Name needs at least 3 letters');if(await exists(slug(want)))throw new Error(want+' is already in use. Try another name.');name=want}
   else{const pool=[...NAMES].sort(()=>Math.random()-0.5);for(const n of pool){if(!(await exists(slug(n)))){name=n;break}}
@@ -907,13 +1012,15 @@ $('#hStart').addEventListener('click',async e=>{const b=e.currentTarget;b.disabl
 $('#hJoin').addEventListener('click',async e=>{const b=e.target.closest('[data-join]');if(!b)return;e.preventDefault();const c=slug($('#hCode').value);
  if(!CODE_RE.test(c)){toast('Type the patient name shown on the controller');$('#hCode').focus();return}
  try{await fbReady();if(!(await exists(c))){toast('No session called "'+$('#hCode').value.trim()+'" right now');return}}catch(err){toast('Could not check: '+(err.message||'error'));return}
+ if(b.dataset.join==='control'&&!canRun()){LS.set('wantCtl',c);toast('Sign in as an instructor first');const f=$('#hAccU');if(f)f.focus();return}
  location.href=b.dataset.join==='monitor'?'monitor.html?s='+c:location.pathname+'?s='+c+'#'+b.dataset.join});
 $('#hJoin').addEventListener('submit',e=>e.preventDefault());
 if(code&&role!=='control')LS.set('last',{c:code});
-function renderLobby(o){const now=Date.now(),last=LS.get('last',null)?.c,mine=LS.get('mine',null)?.c;
+let lastLobby;
+function renderLobby(o){lastLobby=o;const now=Date.now(),last=LS.get('last',null)?.c,mine=LS.get('mine',null)?.c;
  const rows=Object.entries(o||{}).filter(([c,v])=>CODE_RE.test(c)&&v&&typeof v.name==='string'&&now-(Number(v.at)||0)<6*3600e3).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
  if(!rows.length){$('#hList').innerHTML='<p class="empty">No sessions running right now. Start one on the controller phone and it appears here straight away.</p>';return}
- $('#hList').innerHTML=rows.map(([c,v])=>`<div class="lrow${c===last||c===mine?' mine':''}"><div><b>${esc(v.name)}</b><small>Started ${hm(Number(v.at)||now)}</small></div><div class="lb"><a class="btn" href="monitor.html?s=${c}">Monitor</a><a class="btn" href="?s=${c}#results">Results</a><a class="btn" href="?s=${c}#control">Controller</a><button class="btn danger" type="button" data-delsess="${c}" title="Delete this session">Delete</button></div></div>`).join('')}
+ $('#hList').innerHTML=rows.map(([c,v])=>`<div class="lrow${c===last||c===mine?' mine':''}"><div><b>${esc(v.name)}</b><small>Started ${hm(Number(v.at)||now)}</small></div><div class="lb"><a class="btn" href="monitor.html?s=${c}">Monitor</a><a class="btn" href="?s=${c}#results">Results</a>${canRun()?`<a class="btn" href="?s=${c}#control">Controller</a><button class="btn danger" type="button" data-delsess="${c}" title="Delete this session">Delete</button>`:''}</div></div>`).join('')}
 $('#hList').addEventListener('click',async e=>{const b=e.target.closest('[data-delsess]');if(!b)return;const c=b.dataset.delsess;
  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Delete'}},3000);return}
  try{await fbReady();await fdb.ref('sessions/'+c).remove();await fdb.ref('lobby/'+c).remove();toast('Session deleted')}catch(err){toast('Could not delete')}});
@@ -922,6 +1029,8 @@ function loadLobby(){if(!hasCfg){$('#hList').innerHTML='<p class="empty">Not set
  fbReady().then(d=>{if(lobbyOn){d.ref('lobby').once('value').then(s=>renderLobby(s.val()));return}lobbyOn=true;d.ref('lobby').on('value',s=>renderLobby(s.val()),()=>{$('#hList').innerHTML='<p class="empty">Could not load sessions. Check the internet connection and tap Refresh.</p>'})})
  .catch(()=>{$('#hList').innerHTML='<p class="empty">Could not connect. Check the internet connection and tap Refresh.</p>'})}
 loadLobby();$('#hRefresh').addEventListener('click',loadLobby);
+accRefresh();
+{const f=LS.get('flash',null);if(f){LS.set('flash',null);setTimeout(()=>toast(f),300)}}
 /* install as an app */
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 {const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let ev=null;
@@ -934,7 +1043,9 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
 /* ---------- UPLOAD FROM THE RESULTS SCREEN: goes to the session, shows in the controller to release ---------- */
 $('#rKind').addEventListener('change',e=>{$('#rFile').accept=e.target.value==='Pathway'?'application/pdf,image/*':'image/*'});
 $('#rFile').addEventListener('change',async e=>{if($('#rKind').value==='Pathway'){const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
-  if(!fdb||!code){toast('Not linked to a session yet');return}if(!S.lib){toast('Add your first pathway from the controller phone (Results → type Pathway → Upload). After that you can add them here too.');return}
+  if(!fdb||!code){toast('Not linked to a session yet');return}
+  if(ACC.on){if(!ACC.staff){toast('Only instructors can add pathways. Sign in on the start page of this device first.');return}try{const r=await savePw(me0(),'',fs,t=>{if(t)toast(t)});toast(`Pathway "${r.name}" added. Press Pathways to see it.`)}catch(err){toast('Could not add the pathway: '+(err.message||'error'))}return}
+  if(!S.lib){toast('Add your first pathway from the controller phone (Results → type Pathway → Upload). After that you can add them here too.');return}
   try{const r=await savePw(S.lib,'',fs,t=>{if(t)toast(t)});toast(`Pathway "${r.name}" added. Press Pathways to see it.`)}catch(err){toast('Could not add the pathway: '+(err.message||'error'))}return}
  const files=[...e.target.files].filter(f=>f.type.startsWith('image/'));e.target.value='';if(!files.length)return;
  if(!fdb||!code){toast('Not linked to a session yet');return}const kind=$('#rKind').value;let n=0;
@@ -945,13 +1056,13 @@ $('#rFile').addEventListener('change',async e=>{if($('#rKind').value==='Pathway'
 const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('edsim',1);r.onupgradeneeded=()=>r.result.createObjectStore('media',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=async(mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('media',mode),out=fn(t.objectStore('media'));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})};
  return{all:()=>tx('readonly',s=>s.getAll()),put:m=>tx('readwrite',s=>s.put(m)),del:id=>tx('readwrite',s=>s.delete(id))}})();
-async function savePw(lib,name,files,msg){const pages=[],ref=pth=>fdb.ref('sessions/LIB'+lib+'/'+pth);msg=msg||(()=>{});
+async function savePw(lib,name,files,msg){const acc=typeof lib==='object',pages=[],ref=pth=>fdb.ref(acc?pth:'sessions/LIB'+lib+'/'+pth);msg=msg||(()=>{});
  for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){msg('Reading the PDF…');for(const d of await pdfPages(f,n=>msg(`Converting page ${n}…`)))pages.push(d)}else if(f.type.startsWith('image/'))pages.push(await compress(f))}
  if(!pages.length)throw new Error('choose a PDF or photos');
  name=(name||'').trim()||files[0].name.replace(/\.[^.]+$/,'');const ids=[];
- for(let i=0;i<pages.length;i++){msg(`Saving page ${i+1} of ${pages.length}…`);const id='pw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await ref('images/'+id).set(pages[i]);ids.push(id)}
- await ref('pathways/p'+Date.now().toString(36)).set({name:name.slice(0,60),at:Date.now(),kind:'img',pages:ids});msg('');return {name,n:ids.length}}
-const cleanPw=o=>Object.entries(o||{}).filter(([,w])=>w&&typeof w.name==='string').map(([id,w])=>({id,name:w.name.slice(0,60),at:+w.at||0,kind:w.kind==='link'?'link':'img',url:typeof w.url==='string'&&/^https?:\/\//i.test(w.url)?w.url:'',pages:Array.isArray(w.pages)?w.pages.filter(x=>typeof x==='string').slice(0,40):[]})).filter(w=>w.kind==='link'?!!w.url:w.pages.length>0).sort((a,b)=>a.name.localeCompare(b.name));
+ for(let i=0;i<pages.length;i++){msg(`Saving page ${i+1} of ${pages.length}…`);const id='pw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await (acc?ref('media/'+id).set({o:lib.owner,d:pages[i]}):ref('images/'+id).set(pages[i]));ids.push(id)}
+ await ref('pathways/p'+Date.now().toString(36)).set({...(acc?lib:{}),name:name.slice(0,60),at:Date.now(),kind:'img',pages:ids});msg('');return {name,n:ids.length}}
+const cleanPw=o=>Object.entries(o||{}).filter(([,w])=>w&&typeof w.name==='string').map(([id,w])=>({id,name:w.name.slice(0,60),at:+w.at||0,kind:w.kind==='link'?'link':'img',url:typeof w.url==='string'&&/^https?:\/\//i.test(w.url)?w.url:'',pages:Array.isArray(w.pages)?w.pages.filter(x=>typeof x==='string').slice(0,40):[],owner:String(w.owner||''),ownerName:String(w.ownerName||'').slice(0,40)})).filter(w=>w.kind==='link'?!!w.url:w.pages.length>0).sort((a,b)=>a.name.localeCompare(b.name));
 /* PDF pathways are turned into page images on the phone (pdf.js, loaded only when needed) */
 let pdfLib=null;
 function loadPdf(){return pdfLib||(pdfLib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/pdf.min.js';sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';res(window.pdfjsLib)}catch(e){rej(e)}};sc.onerror=()=>{pdfLib=null;rej(new Error('PDF reader did not load'))};document.head.append(sc)}))}
