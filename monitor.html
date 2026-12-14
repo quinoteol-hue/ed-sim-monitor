@@ -291,7 +291,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261214145712';
+const APP_V='20261214150132';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -339,7 +339,7 @@ let lastPk=null,offUntil=0,TR=LS.get('trend.'+code,[])||[],lastTr=0;
 /* arterial line transducer: needs a zero every time it is connected (IntelliVue: "<Press> Zero+Check Cal", -?- until zeroed).
    AZ is shared at sessions/<code>/abpz: air = stopcock open to air (off to patient), zeroAt = time of the last good zero. */
 let AZ={air:false,zeroAt:0},zeroing=0,statMsg='',statUntil=0;
-const abpZeroed=()=>AZ.zeroAt>0&&AZ.zeroAt>=T.abpAt;
+const abpZeroed=()=>AZ.zeroAt>0;   // the controller resets abpz every time the line is connected (no cross-device clock comparison)
 const abpSupp=()=>Date.now()-AZ.zeroAt<30000;   // pressure alarms suppressed for 30 s after zeroing
 let nbp={st:'none',sys:0,dia:0,map:0,at:0,start:0,hist:[]},nbpAuto=LS.get('nbpauto',0),cuffSnd=null;
 const now=()=>performance.now()/1000;
@@ -424,7 +424,7 @@ function plethV(t){
   return v;
 }
 function abpV(t){
-  if(AZ.air)return (Math.random()-0.5)*0.8+(abpZeroed()?0:6);   // open to air: flat line at atmospheric (0 once zeroed)
+  if(AZ.air||zeroing)return (Math.random()-0.5)*0.8;   // vented to air (or zeroing): flat line at atmospheric pressure
   if(!pulseOK()){let v=(Math.random()-0.5)*1.2;if(T.cpr)v+=48*cprW(t);return v;}
   const s=cur('sys'),d=cur('dia');let v=0;
   for(const b of near(t,1.4,0)){if(b.k==='x')continue;const u=t-b.t;v+=(b.pv||1)*(g(u,0.24,1,0.05)+0.28*g(u,0.44,1,0.06));}
@@ -816,10 +816,10 @@ function zeroABP(){
   zeroing=Date.now();status('ABP zero in progress',4);
   setTimeout(()=>{zeroing=0;
     if(!T.abp){tick();return}
-    if(!AZ.air){status('ABP: unable to zero - pulsatile pressure',12);mevent('abpzero',{ok:false,msg:'unable to zero - pulsatile pressure'});tick();return}
-    AZ.zeroAt=Date.now();saveAZ();status('ABP zero done at '+zstamp(AZ.zeroAt),15);mevent('abpzero',{ok:true});tick()},2200);
+    /* sim: the Zero key does the venting itself (off to patient, open to air, zero, back to patient), so it always works */
+    AZ.zeroAt=Date.now();saveAZ();status('ABP zero done at '+zstamp(AZ.zeroAt)+(AZ.air?'  ·  close the stopcock to air and open it to the patient':''),AZ.air?600:15);mevent('abpzero',{ok:true});tick()},2200);
 }
-function setStopcock(air){if(AZ.air===air)return;AZ.air=air;saveAZ();mevent('stopcock',{air});tick()}
+function setStopcock(air){if(AZ.air===air)return;AZ.air=air;saveAZ();mevent('stopcock',{air});if(!air&&statMsg.includes('close the stopcock'))statUntil=0;tick()}
 function abpPopRender(){const p=$('#abpPop');if(!p)return;
   const zt=AZ.zeroAt&&abpZeroed()?'Last zero: '+zstamp(AZ.zeroAt):'Not zeroed since the transducer was connected';
   const sig=[AZ.air,zt,!!zeroing].join('|');if(p.dataset.sig===sig)return;p.dataset.sig=sig;
@@ -844,7 +844,7 @@ async function connect(){
   let had=false;
   sref('state').on('value',s=>{const v=s.val();if(v&&typeof v==='object'){had=true;ended=false;applyState(v)}else if(had){ended=true}});
   sref('dfb').on('value',s=>{DF=DFX.cleanDfb(s.val());onDf()});
-  sref('abpz').on('value',s=>{const v=s.val()||{};AZ={air:!!v.air,zeroAt:Number(v.zeroAt)||0};tick()});
+  sref('abpz').on('value',s=>{const v=s.val()||{};AZ={air:!!v.air,zeroAt:Number(v.zeroAt)||0};if(!AZ.zeroAt&&statMsg.startsWith('ABP zero done'))statUntil=0;tick()});
   sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||'').slice(0,60),kind:String(m.kind||'').slice(0,20)}));mediaLoaded=true;resRender()});
   sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({me:id===deviceId,role:String(p.role||'')}));resRender()});
 }
