@@ -67,6 +67,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .leadpop{position:absolute;left:8px;top:30px;z-index:8;display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));align-items:center;gap:4px;background:#1b1f25;border:1px solid #3cff6e;border-radius:6px;padding:6px}
 .leadpop button{min-height:40px;background:#2c333c;border:1px solid #4b535d;border-radius:4px;color:#3cff6e;font:600 clamp(14px,2vh,18px) 'Barlow Semi Condensed',sans-serif}
 .leadpop button.on{background:#3cff6e;color:#000}
+/* ABP setup menu (tap the ABP numeric or wave) and status line prompts, as on IntelliVue */
+.abppop{position:absolute;right:8px;top:8px;z-index:9;width:min(340px,92%);background:#1b1f25;border:1px solid #ff4a4a;border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:clamp(14px,2vh,18px)}
+.abppop h4{margin:0;color:#ff4a4a;font-size:clamp(15px,2.2vh,20px);display:flex;justify-content:space-between;align-items:center}
+.abppop h4 button{background:#2c333c;border:1px solid #4b535d;border-radius:4px;padding:2px 10px;color:#e9edf1}
+.abppop .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.abppop button.b{min-height:44px;background:#2c333c;border:1px solid #4b535d;border-radius:4px;color:#ff8a8a;font:600 clamp(14px,2vh,18px) 'Barlow Semi Condensed',sans-serif}
+.abppop button.b.on{background:#ff4a4a;color:#000;border-color:#ff4a4a}
+.abppop button.z{background:#e9edf1;color:#000;border-color:#fff}
+.abppop small{color:#9aa3ad}.abppop .lbl{color:#cfd5dc}
+#bABP{cursor:pointer}
+.mstat{position:absolute;left:0;bottom:0;z-index:7;max-width:69%;background:#14181d;border-top:1px solid #2c323a;border-right:1px solid #2c323a;color:#e9edf1;padding:3px 12px;font-size:clamp(14px,2.2vh,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .wl em{font-style:normal;margin-left:10px;padding:0 6px;border-radius:3px;background:#00b5e2;color:#000}
 .wsc{position:absolute;inset:0;pointer-events:none}
 .wsc i{position:absolute;left:0;right:6px;border-top:1px dashed currentColor;opacity:.4}
@@ -231,6 +242,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div class="nb" id="bNBP"><div class="nl c-nbp"><span>NBP</span><small>mmHg</small></div><div class="lim c-nbp" id="nNBPt"></div><div class="nvw"><div class="nv xs c-nbp" id="nNBP">-?-</div><div class="sub c-nbp" id="nNBPm">&nbsp;</div></div></div>
       <div class="nb" id="bCO2"><div class="nl c-co2"><span>EtCO₂</span><small>kPa</small></div><div class="lim c-co2">6.5<br>3.5</div><div class="nvw"><div class="nv c-co2" id="nCO2">--</div><div class="sub c-co2">awRR <span id="nRR2">--</span></div></div></div>
     </div>
+    <div class="mstat" id="mStat" hidden></div>
     <div class="trend" id="mTrendP" hidden><header><span>Vitals Trend</span><button type="button" id="mTrendX">Close ✕</button></header><div class="tw"><table><thead><tr><th>Time</th><th>HR</th><th>SpO₂</th><th>NBP</th><th>RR</th><th>EtCO₂</th></tr></thead><tbody id="mTrendB"></tbody></table></div></div>
     <div class="mshow" id="mShow" hidden>
       <div class="mshowH"><b id="mShowK"></b><span id="mShowN"></span><button type="button" id="mRul">Ruler</button><button type="button" id="mCal">Calibrate</button><button type="button" id="mClr">Clear</button><button type="button" id="mShowX">Back to waveforms ✕</button></div>
@@ -249,6 +261,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="key yel" id="mSil" type="button"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 10-4.5M18 11v5l1.5 2H6"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg><span id="mSilL">Silence</span></button>
     <button class="key yel" id="mOff" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span id="mOffL">Alarms Off</span></button>
     <button class="key" id="mNBP" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 13l3-3M12 3v3"/></svg><span id="mNBPL">Start/ Stop</span></button>
+    <button class="key" id="mZero" type="button" hidden title="Zero the arterial line transducer"><svg viewBox="0 0 24 24"><path d="M2 12h5M5 9.5L7.5 12 5 14.5M22 12h-5M19 9.5L16.5 12 19 14.5"/><ellipse cx="12" cy="12" rx="2.6" ry="3.8"/></svg>Zero ABP</button>
     <button class="key" id="mStopAll" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>Stop All</button>
     <button class="key" id="mAuto" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span id="mAutoL">NBP Auto Off</span></button>
     <button class="key" id="mTrend" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>Vitals Trend</button>
@@ -278,7 +291,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const APP_V='20261204225715';
+const APP_V='20261214143205';
 const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('edsim.'+k,JSON.stringify(v))}catch(e){}}};
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);
 const CODE_RE=/^[A-Z0-9]{3,16}$/;
@@ -298,13 +311,13 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
 /* ---------- state shared with the controller ---------- */
 const RHY=['sinus','af','flutter','svt','vt','tdp','vf','asys','pea','chb','paced'];
 const K=['hr','spo2','sys','dia','rr','etco2','st'];
-const DEF={ts:0,rhythm:'sinus',hr:78,spo2:98,sys:124,dia:78,rr:14,etco2:5.0,st:0,pulse:true,ect:false,cpr:false,leads:true,probe:true,abp:false,co2:true,nbpAt:0,trans:0,sound:true,qrs:true,silenceAt:0,bed:'Resus 1',pt:'',lay:'std'};
+const DEF={ts:0,rhythm:'sinus',hr:78,spo2:98,sys:124,dia:78,rr:14,etco2:5.0,st:0,pulse:true,ect:false,cpr:false,leads:true,probe:true,abp:false,abpAt:0,co2:true,nbpAt:0,trans:0,sound:true,qrs:true,silenceAt:0,bed:'Resus 1',pt:'',lay:'std'};
 function adapt(s){
   const v=(s&&s.v)||{},r={...DEF},num=(x,d)=>{const n=Number(x);return Number.isFinite(n)?n:d};
   r.ts=num(s.seq,0);
   const rh=s.rhythm==='asystole'?'asys':s.rhythm;r.rhythm=RHY.includes(rh)?rh:'sinus';
   r.hr=clamp(num(v.hr,78),0,250);r.spo2=clamp(num(v.spo2,98),50,100);r.sys=clamp(num(v.sys,124),0,260);r.dia=clamp(num(v.dia,78),0,160);r.rr=clamp(num(v.rr,14),0,60);r.etco2=clamp(num(v.etco2,5),0,12);
-  r.st=s.st?3:0;r.pulse=s.pulse!==false;r.ect=!!s.ect;r.cpr=!!s.cpr;r.leads=s.leads!==false;r.probe=s.probe!==false;r.abp=!!s.abp;r.co2=!!s.co2;
+  r.st=s.st?3:0;r.pulse=s.pulse!==false;r.ect=!!s.ect;r.cpr=!!s.cpr;r.leads=s.leads!==false;r.probe=s.probe!==false;r.abp=!!s.abp;r.abpAt=num(s.abpAt,0);r.co2=!!s.co2;
   r.nbpAt=num(s.nibp&&s.nibp.at,0);r.trans=clamp(num(s.ramp,0),0,600);r.sound=s.alarms!==false;r.qrs=s.beep!==false;r.silenceAt=num(s.silenceAt,0);
   r.bed=typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1';
   const pn=typeof s.patient==='string'?s.patient.trim().slice(0,16):'',pp=pn.split(/\s+/);r.pt=(pp.length>1?pp.slice(1).join(' ')+', '+pp[0]:pn)+(typeof s.pinfo==='string'&&s.pinfo?' · '+s.pinfo.slice(0,30):'');
@@ -323,6 +336,11 @@ let smedia=[],imgCache={},imgLoading=new Set(),PEERS=[],mediaLoaded=false,fdb=nu
    ================================================================= */
 let T={...DEF},anim={},beats=[],lastQ=0,audioOn=false,localMute=false,silUntil=0,curAl=[],alIdx=0,lastRed=0,lastYel=0,AC=null;
 let lastPk=null,offUntil=0,TR=LS.get('trend.'+code,[])||[],lastTr=0;
+/* arterial line transducer: needs a zero every time it is connected (IntelliVue: "<Press> Zero+Check Cal", -?- until zeroed).
+   AZ is shared at sessions/<code>/abpz: air = stopcock open to air (off to patient), zeroAt = time of the last good zero. */
+let AZ={air:false,zeroAt:0},zeroing=0,statMsg='',statUntil=0;
+const abpZeroed=()=>AZ.zeroAt>0&&AZ.zeroAt>=T.abpAt;
+const abpSupp=()=>Date.now()-AZ.zeroAt<30000;   // pressure alarms suppressed for 30 s after zeroing
 let nbp={st:'none',sys:0,dia:0,map:0,at:0,start:0,hist:[]},nbpAuto=LS.get('nbpauto',0),cuffSnd=null;
 const now=()=>performance.now()/1000;
 function cur(k){const a=anim[k];if(!a)return T[k];const p=a.d<=0?1:Math.min(1,(performance.now()-a.t0)/a.d);if(p>=1){delete anim[k];return T[k];}return a.f+(a.to-a.f)*p;}
@@ -406,6 +424,7 @@ function plethV(t){
   return v;
 }
 function abpV(t){
+  if(AZ.air)return (Math.random()-0.5)*0.8+(abpZeroed()?0:6);   // open to air: flat line at atmospheric (0 once zeroed)
   if(!pulseOK()){let v=(Math.random()-0.5)*1.2;if(T.cpr)v+=48*cprW(t);return v;}
   const s=cur('sys'),d=cur('dia');let v=0;
   for(const b of near(t,1.4,0)){if(b.k==='x')continue;const u=t-b.t;v+=(b.pv||1)*(g(u,0.24,1,0.05)+0.28*g(u,0.44,1,0.06));}
@@ -430,7 +449,7 @@ const co2Max=()=>cur('etco2')>6.4?(cur('etco2')>8?12:10):8;
 const CH=[
  {id:'ecg',label:'II',det:'x1',color:'#3cff6e',secs:5,fn:(t,c,dt)=>ecgV(t,dt)*ecgSize,range:()=>[-1.05,1.35],on:()=>true,inop:()=>(T.leads||DFON())?'':'LEADS OFF'},
  {id:'pleth',label:'Pleth',color:'#3ee6f0',secs:5,fn:plethV,range:()=>[-0.08,1.25],on:()=>!(DFON()&&!pulseOK()),inop:()=>T.probe?(pulseOK()?'':'NO PULSE'):'NO SENSOR'},
- {id:'abp',label:'ABP',det:'mmHg',lines:()=>{const m=cur('sys')>150?200:160;return [m,m===200?100:80,0]},color:'#ff4a4a',secs:5,fn:abpV,range:()=>{const m=cur('sys')>150?200:160;return [0,m]},on:()=>T.abp,inop:()=>''},
+ {id:'abp',label:'ABP',det:'mmHg',lines:()=>{const m=cur('sys')>150?200:160;return [m,m===200?100:80,0]},color:'#ff4a4a',secs:5,fn:abpV,range:()=>{const m=cur('sys')>150?200:160;return [0,m]},on:()=>T.abp,inop:()=>zeroing?'ZEROING':!abpZeroed()?'ZERO+CHECK CAL':''},
  {id:'co2',label:'CO₂',det:'kPa',lines:()=>[co2Max(),co2Max()/2,0],color:'#ffe14a',secs:12,fn:co2V,range:()=>[-0.25,co2Max()],on:()=>CO2ON(),inop:()=>''},
  {id:'resp',label:'Resp',det:'Imp',color:'#ffe14a',secs:12,fn:respV,range:()=>[-0.15,1.25],on:()=>!CO2ON(),inop:()=>''}
 ];
@@ -445,6 +464,7 @@ function buildWaves(){
   }
   slot('ecg',0,'#bHR');slot('pleth',0,'#bSP');slot('abp',0,'#bABP');slot('co2',0,'#bCO2');slot('resp',0,'#bRR');$('#nbpL').append($('#bNBP'));
   const el=$('#w-ecg .wl');el.classList.add('lead');el.id='ecgLab';el.title='Tap to change ECG lead';$('#w-ecg').classList.add('ecgw');$('#w-ecg').addEventListener('click',leadPop);setLeadLabel();
+  $('#w-abp').addEventListener('click',abpPop);$('#w-abp').title='Tap for ABP setup / zero';
 }
 function setLeadLabel(){const l=$('#ecgLab');if(l){l.firstChild.textContent=curLead();l.querySelector('small').textContent='x'+ecgSize}}
 function leadPop(e){e.stopPropagation();let p=$('#leadPop');if(p){p.remove();return}
@@ -592,7 +612,9 @@ function alarms(){
   else if(rr<8) a.push(['y',`** RR LOW ${Math.round(rr)} < 8`,'rr']);
   else if(rr>30) a.push(['y',`** RR HIGH ${Math.round(rr)} > 30`,'rr']);
   if(CO2ON()&&rr>=1){const e=cur('etco2');if(e>6.5)a.push(['y',`** EtCO₂ HIGH ${e.toFixed(1)} > 6.5`,'co2']);else if(e<3.5)a.push(['y',`** EtCO₂ LOW ${e.toFixed(1)} < 3.5`,'co2']);}
-  if(T.abp&&pk){const s=cur('sys');if(s<90)a.push(['y',`** ABPs LOW ${Math.round(s)} < 90`,'abp']);else if(s>180)a.push(['y',`** ABPs HIGH ${Math.round(s)} > 180`,'abp']);}
+  if(T.abp&&!zeroing&&!abpZeroed())a.push(['i','ABP ZERO+CHECK CAL','abp',1]);
+  else if(T.abp&&!zeroing&&!abpSupp()&&AZ.air)a.push(['r','*** ABP DISCONNECT','abp']);
+  else if(T.abp&&pk&&!zeroing&&!abpSupp()){const s=cur('sys');if(s<90)a.push(['y',`** ABPs LOW ${Math.round(s)} < 90`,'abp']);else if(s>180)a.push(['y',`** ABPs HIGH ${Math.round(s)} > 180`,'abp']);}
   if(nbp.st==='ok'){if(nbp.sys<90)a.push(['y',`** NBPs LOW ${nbp.sys} < 90`,'nbp']);else if(nbp.sys>180)a.push(['y',`** NBPs HIGH ${nbp.sys} > 180`,'nbp']);}
   const o={r:0,y:1,i:2};return a.sort((x,y)=>o[x[0]]-o[y[0]]);
 }
@@ -604,7 +626,9 @@ function tick(){
   $('#nPR').textContent=(!T.probe||!pk)?'-?-':String(Math.round(measHR()));
   for(const c of CH){if(!c.lab)continue;const t=c.on()?c.inop():'';c.lab.hidden=!t;c.lab.textContent=t;}
   scaleLines();
-  if(T.abp){if(pk){const s=Math.round(cur('sys')),di=Math.round(cur('dia'));$('#nABP').textContent=s+'/'+di;$('#nABPm').textContent=Math.round(di+(s-di)/3);}else{$('#nABP').textContent=T.cpr?'58/14':'0/0';$('#nABPm').textContent=T.cpr?'29':'0';}}
+  if(T.abp&&(zeroing||!abpZeroed())){$('#nABP').textContent='-?-';$('#nABPm').textContent='-?-';}
+  else if(T.abp&&AZ.air){$('#nABP').textContent='0/0';$('#nABPm').textContent='0';}
+  else if(T.abp){if(pk){const s=Math.round(cur('sys')),di=Math.round(cur('dia'));$('#nABP').textContent=s+'/'+di;$('#nABPm').textContent=Math.round(di+(s-di)/3);}else{$('#nABP').textContent=T.cpr?'58/14':'0/0';$('#nABPm').textContent=T.cpr?'29':'0';}}
   // NBP
   if(nbp.st==='meas'){
     const el=(Date.now()-nbp.start)/1000;
@@ -647,6 +671,9 @@ function tick(){
   $('#mDot').classList.toggle('ok',linked&&T.ts>0);
   $('#mSndL').textContent=localMute?'Sound off':'Sound on';$('#mSnd').classList.toggle('on',localMute);
   if(T.ts&&Date.now()-lastTr>=60000){lastTr=Date.now();trendRow('')}
+  $('#mZero').hidden=!T.abp;
+  const st=$('#mStat');st.hidden=!(statMsg&&Date.now()<statUntil);if(!st.hidden)st.textContent=statMsg;
+  if(!T.abp){const q=$('#abpPop');if(q)q.remove()}else abpPopRender();
   setLeadLabel();resRender();dfbRender();if(DFON()&&(DFON()+'|'+pulseOK())!==lastLaySig){lastLaySig=DFON()+'|'+pulseOK();layout()}
   if(soundOK()&&DF.mode==='defib'&&Dfb.st()==='charged')tone(1050,0.3,0,0.18,'sine');
 }
@@ -671,7 +698,7 @@ function alarmAudio(){
   // high priority: 10-pulse burst; medium: 3 pulses; INOP: 2 low pulses
   if(curAl.some(a=>a[0]==='r')){if(n-lastRed>7000){lastRed=n;[[0,880],[.18,988],[.36,1175],[.72,988],[.9,1175],[1.8,880],[1.98,988],[2.16,1175],[2.52,988],[2.7,1175]].forEach(([w,f])=>tone(f,.14,w,.32));}}
   else if(curAl.some(a=>a[0]==='y')){if(n-lastYel>12000){lastYel=n;[[0,660],[.28,784],[.56,880]].forEach(([w,f])=>tone(f,.2,w,.26));}}
-  else if(curAl.some(a=>a[0]==='i')){if(n-lastYel>20000){lastYel=n;[[0,523],[.3,440]].forEach(([w,f])=>tone(f,.18,w,.18));}}
+  else if(curAl.some(a=>a[0]==='i'&&!a[3])){if(n-lastYel>20000){lastYel=n;[[0,523],[.3,440]].forEach(([w,f])=>tone(f,.18,w,.18));}}
 }
 function qrs(tn){
   if(soundOK()&&T.qrs&&(T.leads||DFON())&&T.ts){
@@ -777,6 +804,36 @@ function dh(e){if(e.target.closest('#dKnob'))return;const t=e.target.closest('[d
  if(ds.dm)Dfb.setMode(ds.dm);else if(ds.kj)Dfb.knob(+ds.kj);else if(ds.knext){const p=KPOS[(knobIdx(DF)+1)%KPOS.length];p[1]?Dfb.setMode(p[0]):Dfb.knob(p[0])}
  else if(ds.k){if(!DKEYS[ds.k])return;DKEYS[ds.k]()}else if(t.id==='dSync')Dfb.sync();else if(t.id==='dChg')Dfb.charge();else if(t.id==='dShk')Dfb.shock(RHN[T.rhythm]||T.rhythm);else return;onDf()}
 
+/* ---------- arterial line zero (IntelliVue IFU: Zeroing the Pressure Transducer) ----------
+   1 turn the stopcock off to the patient  2 vent the transducer to air  3 Zero ABP (setup menu or Zero smart key)
+   4 "ABP zero done at <date time>" -> close the stopcock to air, open to the patient. Fails with "unable to zero - pulsatile pressure" if vented to the patient. */
+function status(t,secs){statMsg=t;statUntil=Date.now()+(secs||10)*1000;tick()}
+const zstamp=t=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+hm(d)};
+function saveAZ(){if(fdb&&code)sref('abpz').set({air:AZ.air,zeroAt:AZ.zeroAt}).catch(()=>{})}
+function zeroABP(){
+  if(!T.abp){status('switch ABP on first');return}
+  if(zeroing)return;
+  zeroing=Date.now();status('ABP zero in progress',4);
+  setTimeout(()=>{zeroing=0;
+    if(!T.abp){tick();return}
+    if(!AZ.air){status('ABP: unable to zero - pulsatile pressure',12);mevent('abpzero',{ok:false,msg:'unable to zero - pulsatile pressure'});tick();return}
+    AZ.zeroAt=Date.now();saveAZ();status('ABP zero done at '+zstamp(AZ.zeroAt),15);mevent('abpzero',{ok:true});tick()},2200);
+}
+function setStopcock(air){if(AZ.air===air)return;AZ.air=air;saveAZ();mevent('stopcock',{air});tick()}
+function abpPopRender(){const p=$('#abpPop');if(!p)return;
+  const zt=AZ.zeroAt&&abpZeroed()?'Last zero: '+zstamp(AZ.zeroAt):'Not zeroed since the transducer was connected';
+  const sig=[AZ.air,zt,!!zeroing].join('|');if(p.dataset.sig===sig)return;p.dataset.sig=sig;
+  p.innerHTML=`<h4>Setup ABP <button type="button" data-a="x">Close ✕</button></h4>
+  <span class="lbl">Transducer stopcock</span>
+  <div class="row"><button type="button" class="b ${AZ.air?'':'on'}" data-a="pt">Open to patient</button><button type="button" class="b ${AZ.air?'on':''}" data-a="air">Open to air</button></div>
+  <button type="button" class="b z" data-a="zero" ${zeroing?'disabled':''}>${zeroing?'Zeroing…':'Zero ABP'}</button>
+  <small>${zt}</small>`}
+function abpPop(e){if(e)e.stopPropagation();let p=$('#abpPop');if(p){p.remove();return}
+  p=document.createElement('div');p.className='abppop';p.id='abpPop';$('.mmain').append(p);abpPopRender();
+  p.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+    if(a==='x')p.remove();else if(a==='pt')setStopcock(false);else if(a==='air')setStopcock(true);else if(a==='zero')zeroABP();abpPopRender()});
+  setTimeout(()=>document.addEventListener('click',function cl(ev){const q=$('#abpPop');if(q&&!q.contains(ev.target))q.remove();document.removeEventListener('click',cl)}),0)}
+
 /* ---------- link to the session ---------- */
 function mevent(type,extra){if(fdb&&code)sref('mevents').push({t:Date.now(),type,...(extra||{})}).catch(()=>{})}
 async function connect(){
@@ -787,6 +844,7 @@ async function connect(){
   let had=false;
   sref('state').on('value',s=>{const v=s.val();if(v&&typeof v==='object'){had=true;ended=false;applyState(v)}else if(had){ended=true}});
   sref('dfb').on('value',s=>{DF=DFX.cleanDfb(s.val());onDf()});
+  sref('abpz').on('value',s=>{const v=s.val()||{};AZ={air:!!v.air,zeroAt:Number(v.zeroAt)||0};tick()});
   sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||'').slice(0,60),kind:String(m.kind||'').slice(0,20)}));mediaLoaded=true;resRender()});
   sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({me:id===deviceId,role:String(p.role||'')}));resRender()});
 }
@@ -797,6 +855,8 @@ $('#dKnob').innerHTML=knobSvg();knobWire();$('#mDfb').addEventListener('click',d
 requestAnimationFrame(loop);setInterval(tick,500);setInterval(alarmAudio,250);tick();
 $('#mGo').onclick=()=>{ac();audioOn=true;$('#mStart').hidden=true;goFull();wake();setTimeout(()=>tone(880,.15,0,.25),80);};
 $('#mSil').onclick=()=>{silUntil=Date.now()<silUntil?0:Date.now()+120000;tick();if(silUntil)mevent('silence');};
+$('#mZero').onclick=()=>{if(!audioOn){ac();audioOn=true}zeroABP()};
+$('#bABP').addEventListener('click',abpPop);
 $('#mNBP').onclick=()=>{if(nbp.st==='meas')stopNbp();else startNbp('key');};
 const AUTOS=[0,1,3,5,10,15];
 $('#mAuto').onclick=()=>{nbpAuto=AUTOS[(AUTOS.indexOf(nbpAuto)+1)%AUTOS.length];LS.set('nbpauto',nbpAuto);tick();mevent('nbpauto',{min:nbpAuto});};

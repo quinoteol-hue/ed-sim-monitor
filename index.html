@@ -88,6 +88,7 @@ button{cursor:pointer}
 .rgrid button.on{background:var(--acc);color:light-dark(#fff,#04140d);border-color:var(--acc)}
 .toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;min-height:46px;font-weight:500}
+.abpz{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;margin-top:8px}.abpz .acts{display:flex;gap:6px}.abpz .bad{color:var(--bad)}
 .tg input{width:22px;height:22px;accent-color:var(--acc)}
 .prm{display:grid;grid-template-columns:minmax(0,1fr) 46px 76px 46px;grid-template-areas:"l m o p" "r r r r";align-items:center;gap:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}
 .prm.chg{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
@@ -114,6 +115,8 @@ button{cursor:pointer}
 .caselib .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .caselib input{flex:1;min-width:140px;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-size:16px}
 .case{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ptag{font:600 12px Barlow,sans-serif;background:var(--acc);color:light-dark(#fff,#04140d);border-radius:6px;padding:1px 6px;margin-left:4px}
+.other{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.other summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:32px}
 .case b{display:block}.case small{color:var(--mut)}.case .acts{display:flex;gap:6px;flex-wrap:wrap}
 .savep{margin-top:16px}.savep summary{cursor:pointer;color:var(--mut);font-weight:500;min-height:36px}
 .savep form,.notef{display:flex;gap:8px;margin-top:8px}
@@ -311,7 +314,7 @@ html.dark-dev,html.dark-dev body{background:#000}
     <div class="pat"><input id="cPInfo" maxlength="30" placeholder="Age / sex, e.g. 67 M" aria-label="Age and sex"><input id="cPBed" maxlength="20" placeholder="Bed" aria-label="Bed"></div>
     <h3>Presets</h3><div id="cPresets" class="chips"></div>
     <h3>Rhythm</h3><div id="cRhythm" class="rgrid"></div>
-    <div class="toggles" id="cToggles"></div>
+    <div class="toggles" id="cToggles"></div><div class="abpz" id="cAbpZ" hidden></div>
     <h3>Observations</h3><div id="cParams"></div>
     <h3>Change over</h3><div id="cRamp" class="seg"></div>
     <div class="row2"><button id="cNibp" class="btn">Cycle NIBP now</button><button id="cSil" class="btn ghost">Silence monitor</button><label class="chk"><input type="checkbox" id="cBpAuto" checked> Cycle NIBP when BP is sent</label></div>
@@ -326,7 +329,7 @@ html.dark-dev,html.dark-dev body{background:#000}
     <h3>Show results on</h3><div id="cWhere" class="seg"></div><p class="where" id="cWhereNow"></p>
     <h3>When I release, show it</h3><div id="cDelay" class="seg"></div>
     <h3>Once it's released</h3><div id="cOpen" class="seg"></div>
-    <h3>Images in this session</h3><div id="cMedia"></div>
+    <h3 id="cMediaH">Images for this patient</h3><div id="cMedia"></div><div id="cOther"></div>
     <h3>Case library (saved permanently)</h3><div id="cCaseLib" class="caselib"></div>
     <div class="row2"><button id="cBlank" class="btn ghost">Blank the results screen</button><button id="cHideAll" class="btn ghost">Hide all results</button></div>
     <p class="note">Hiding takes a result off every screen but keeps it in your library on this phone, ready to release again in another scenario. Only Delete removes it from the phone.</p>
@@ -419,7 +422,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261204225715';
+const APP_V='20261214143205';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -433,6 +436,7 @@ const LS={get(k,d){try{const v=localStorage.getItem('edsim.'+k);return v==null?d
 const qcode=slug(new URLSearchParams(location.search).get('s')||'');
 const code=CODE_RE.test(qcode)?qcode:null;
 const deviceId=Math.random().toString(36).slice(2,12)+Date.now().toString(36);
+let AZ={air:false,zeroAt:0};
 let PEERS=[], mediaLoaded=false, S=DEF(), fdb=null, lib=[], smedia=[], uploaded=new Set(), imgCache={}, imgLoading=new Set(), customP=LS.get('presets',[]), LOG=code?LS.get('log.'+code,[]):[], role=null, link='wait';
 const sref=p=>fdb.ref('sessions/'+code+(p?'/'+p:''));
 /* ---------- defibrillator (shared with the monitor tablet at sessions/<code>/dfb) ---------- */
@@ -441,7 +445,11 @@ const Dfb=EDSIM_DFB.makeDfb({df:()=>DF,save:()=>{if(fdb&&code)sref('dfb').set(JS
 function dfApplyAfter(k){const by=n=>PRESETS.find(p=>p.name===n),nm={sinus:'Normal',rosc:'ROSC',vf:'VF arrest',asystole:'Asystole',pea:'PEA'}[k],p0=by(nm);if(!p0)return;
  const v=k==='sinus'?{...p0.v,hr:92}:{...p0.v};S.v={...S.v,...v};S.rhythm=p0.rhythm;S.pulse=p0.pulse;S.st=!!p0.st;S.ramp=0;if(k==='rosc')S.co2=true;else if(p0.pulse)S.nibp={sys:v.sys,dia:v.dia,at:Date.now()};publish();addLog('After shock: '+EDSIM_DFB.AFTER.find(a=>a[0]===k)[1])}
 const subs=[]; const changed=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
-const libAll=()=>[...lib,...smedia.filter(m=>m.shared&&!lib.some(x=>x.id===m.id))];
+/* Results belong to the patient: every image on this phone is tagged with the session (patient) it was added for (m.pt = session code).
+   A session only lists its own patient's images (plus anything already released or uploaded on another screen in it). */
+const mine=m=>!!code&&m.pt===code;
+const libAll=()=>[...lib.filter(m=>mine(m)||S.released.some(r=>r.id===m.id)),...smedia.filter(m=>m.shared&&!lib.some(x=>x.id===m.id))];
+const libOther=()=>lib.filter(m=>!mine(m)&&!S.released.some(r=>r.id===m.id));
 const mediaList=()=>role==='control'?libAll():smedia;
 const mediaById=id=>mediaList().find(m=>m.id===id);
 function ensureImg(id){if(!fdb||imgCache[id]||imgLoading.has(id))return;imgLoading.add(id);
@@ -464,7 +472,7 @@ function clean(s){
  const d=DEF(),v={};
  for(const p of P){const n=Number(s.v?.[p.k]);v[p.k]=Number.isFinite(n)?clamp(n,p.min,p.max):d.v[p.k]}
  return {seq:Number(s.seq)||0,v,rhythm:RH[s.rhythm]?s.rhythm:'sinus',pulse:s.pulse!==false,st:!!s.st,ramp:clamp(Number(s.ramp)||0,0,600),
-  alarms:s.alarms!==false,beep:s.beep!==false,ect:!!s.ect,cpr:!!s.cpr,leads:s.leads!==false,probe:s.probe!==false,abp:!!s.abp,co2:!!s.co2,silenceAt:Number(s.silenceAt)||0,
+  alarms:s.alarms!==false,beep:s.beep!==false,ect:!!s.ect,cpr:!!s.cpr,leads:s.leads!==false,probe:s.probe!==false,abp:!!s.abp,abpAt:Number(s.abpAt)||0,co2:!!s.co2,silenceAt:Number(s.silenceAt)||0,
   nibp:{sys:Number(s.nibp?.sys)||0,dia:Number(s.nibp?.dia)||0,at:Number(s.nibp?.at)||0},
   released:Array.isArray(s.released)?s.released.filter(r=>r&&typeof r.id==='string').slice(0,100).map(r=>({id:r.id,at:Number(r.at)||0})):[],
   showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,autoOpen:s.autoOpen!==false,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,16):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
@@ -647,11 +655,15 @@ const Ctl=(()=>{
   publish();addLog(ch.join(', ')+(D.ramp?` (over ${rampLbl(D.ramp)})`:''));renderVit()}
  function loadPreset(p){D.v={...p.v};D.rhythm=p.rhythm;D.pulse=p.pulse;D.st=!!p.st;renderVit();toast(p.name+' loaded. Press Send.')}
  function renderPat(){for(const[id,k]of[['#cPName2','patient'],['#cPInfo','pinfo'],['#cPBed','bed']]){const e=$(id);if(document.activeElement!==e)e.value=S[k]==='SIM PATIENT'&&k==='patient'?'':S[k]}}
+ function renderAbpZ(){const el=$('#cAbpZ');if(!el)return;el.hidden=!S.abp;if(!S.abp)return;
+  const z=AZ.zeroAt>0&&AZ.zeroAt>=S.abpAt;
+  el.innerHTML=`<span><b>Art line:</b> ${z?'zeroed '+hm(AZ.zeroAt):'<span class="bad">not zeroed (monitor shows -?- and ABP ZERO+CHECK CAL)</span>'} · stopcock open to ${AZ.air?'<b>air</b>':'patient'}</span><span class="acts"><button class="btn sm" type="button" data-az="air">${AZ.air?'Open to patient':'Open to air'}</button><button class="btn sm ghost" type="button" data-az="zero" title="Zero it for them">Zero it</button></span>`}
  function renderVit(){renderPat();
   const pre=[...PRESETS.map((p,i)=>({...p,key:'b'+i})),...customP.map(p=>({...p,key:'c'+p.id,custom:true}))];
   $('#cPresets').innerHTML=pre.map(p=>`<button class="chip" data-p="${esc(p.key)}">${esc(p.name)}${p.custom?`<span class="x" data-del="${esc(p.id)}" aria-label="Delete preset">×</span>`:''}</button>`).join('');
   $('#cRhythm').innerHTML=Object.entries(RH).map(([k,l])=>`<button data-r="${k}" class="${D.rhythm===k?'on':''}">${l}</button>`).join('');
   $('#cToggles').innerHTML=[['pulse','Pulse',D.pulse],['st','ST elevation',D.st],['ect','Ectopic beats',S.ect],['cpr','CPR in progress',S.cpr],['co2','Capnography (EtCO₂)',S.co2],['abp','Arterial line',S.abp],['leads','ECG leads on',S.leads],['probe','SpO₂ probe on',S.probe],['alarms','Alarm sound',S.alarms],['beep','QRS beep',S.beep]].map(([k,l,v])=>`<label class="tg">${l}<input type="checkbox" data-t="${k}" ${v?'checked':''}></label>`).join('');
+  renderAbpZ();
   $('#cParams').innerHTML=P.map(p=>`<div class="prm" data-k="${p.k}"><span class="pl">${p.l} <i>${p.u}</i></span><button class="pm" data-d="-1" aria-label="Decrease ${p.l}">−</button><output>${fmt(p,D.v[p.k])}</output><button class="pm" data-d="1" aria-label="Increase ${p.l}">+</button><input type="range" min="${p.min}" max="${p.max}" step="${p.st}" value="${D.v[p.k]}" aria-label="${p.l}"></div>`).join('');
   $('#cRamp').innerHTML=RAMPS.map(([s,l])=>`<button data-ramp="${s}" class="${D.ramp===s?'on':''}">${l}</button>`).join('');
   mark()}
@@ -664,21 +676,27 @@ const Ctl=(()=>{
  const lref=pth=>fdb.ref('sessions/LIB'+libCode+(pth?'/'+pth:''));
  function watchCases(){if(casesRef){casesRef.off();casesRef=null}cases=[];if(!fdb||!LIBRE.test(libCode)){renderCases();return}
   casesRef=lref('cases');casesRef.on('value',s=>{const o=s.val()||{};cases=Object.entries(o).filter(([,c])=>c&&typeof c.name==='string').map(([id,c])=>({id,name:c.name.slice(0,60),at:+c.at||0,items:c.items&&typeof c.items==='object'?Object.entries(c.items).map(([iid,m])=>({id:iid,name:String(m&&m.name||'').slice(0,60),kind:String(m&&m.kind||'').slice(0,20)})):[]})).sort((a,b)=>b.at-a.at);renderCases()},()=>{$('#cCaseLib').innerHTML='<p class="empty">Could not open the case library.</p>'})}
+ const caseMatch=c=>{const p=slug(S.patient);return p&&p!=='SIMPATIENT'&&slug(c.name).includes(p)?1:0};
  function renderCases(){const el=$('#cCaseLib');if(!el)return;
   if(!LIBRE.test(libCode)){el.innerHTML=`<p class="note" style="margin-top:0">Choose a library code to keep cases (images and names) permanently. Type the same code on any phone to see your saved cases. Anyone you give the code to can see them, so use anonymised images only.</p><div class="row"><input id="cLibIn" maxlength="13" placeholder="Library code, e.g. RGHSIMS" autocapitalize="characters" autocomplete="off"><button class="btn pri" data-lib="set" type="button">Use this code</button></div>`;return}
   const n=libAll().length,dt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   el.innerHTML=`<div class="row"><span>Library <b>${esc(libCode)}</b></span><button class="btn sm ghost" data-lib="change" type="button">Change code</button></div>
    <div class="row"><input id="cCaseName" maxlength="60" value="${esc(S.patient&&S.patient!=='SIM PATIENT'?S.patient:'')}" placeholder="Case name, e.g. Inferior STEMI – Tom Hale"><button class="btn pri" data-lib="save" type="button" ${n?'':'disabled'}>Save ${n} image${n===1?'':'s'} as a case</button></div>
-   ${cases.length?cases.map(c=>`<div class="case"><div><b>${esc(c.name)}</b><small>${c.items.length} image${c.items.length===1?'':'s'} · saved ${dt(c.at)}${c.items.length?' · '+esc([...new Set(c.items.map(i=>i.kind).filter(Boolean))].join(', ')):''}</small></div><div class="acts"><button class="btn sm pri" data-lib="load" data-id="${esc(c.id)}" type="button">Load</button><button class="btn sm danger" data-lib="del" data-id="${esc(c.id)}" type="button">Delete</button></div></div>`).join(''):'<p class="empty">No saved cases yet. Add images above, then save them as a case.</p>'}`}
+   ${cases.length?[...cases].sort((a,b)=>caseMatch(b)-caseMatch(a)).map(c=>`<div class="case"><div><b>${esc(c.name)}${caseMatch(c)?' <span class="ptag">this patient</span>':''}</b><small>${c.items.length} image${c.items.length===1?'':'s'} · saved ${dt(c.at)}${c.items.length?' · '+esc([...new Set(c.items.map(i=>i.kind).filter(Boolean))].join(', ')):''}</small></div><div class="acts"><button class="btn sm pri" data-lib="load" data-id="${esc(c.id)}" type="button">Load</button><button class="btn sm danger" data-lib="del" data-id="${esc(c.id)}" type="button">Delete</button></div></div>`).join(''):'<p class="empty">No saved cases yet. Add images above, then save them as a case.</p>'}`}
  async function saveCase(name){const items=libAll();if(!items.length)return;name=(name||'').trim()||('Case '+new Date().toLocaleDateString('en-GB'));
   const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),meta={};let n=0;
   for(const m of items){let data=m.data||imgCache[m.id];if(!data){try{data=(await sref('images/'+m.id).once('value')).val()}catch(e){}}
    if(typeof data!=='string'||!data.startsWith('data:image/'))continue;toast(`Saving ${n+1} of ${items.length}…`);await lref('images/'+m.id).set(data);meta[m.id]={name:m.name||'',kind:m.kind||''};n++}
   if(!n){toast('Could not read the images to save');return}
   await lref('cases/'+id).set({name:name.slice(0,60),at:Date.now(),items:meta});addLog(`Case saved to library: ${name} (${n} images)`);toast(`Saved "${name}" with ${n} image${n===1?'':'s'}`)}
- async function loadCase(c){let n=0;for(const it of c.items){if(lib.some(x=>x.id===it.id))continue;let d=null;try{d=(await lref('images/'+it.id).once('value')).val()}catch(e){}
-   if(typeof d!=='string'||!d.startsWith('data:image/'))continue;const m={id:it.id,name:it.name,kind:it.kind,data:d,at:Date.now()};await IDB.put(m);lib.unshift(m);n++}
-  renderRes();addLog(`Case loaded from library: ${c.name}`);toast(n?`Loaded ${n} image${n===1?'':'s'} from "${c.name}". Release them when ready.`:'Those images are already in this session')}
+ async function loadCase(c){let n=0;for(const it of c.items){const have=lib.find(x=>x.id===it.id);
+   if(have&&mine(have))continue;
+   if(have&&!have.pt){have.pt=code;have.ptName=S.patient;await IDB.put(have);n++;continue}
+   let d=have?have.data:null;if(!d){try{d=(await lref('images/'+it.id).once('value')).val()}catch(e){}}
+   if(typeof d!=='string'||!d.startsWith('data:image/'))continue;
+   const m={id:have?it.id+'_'+code.toLowerCase():it.id,name:it.name,kind:it.kind,data:d,at:Date.now(),pt:code,ptName:S.patient};
+   if(lib.some(x=>x.id===m.id&&mine(x)))continue;await IDB.put(m);lib.unshift(m);n++}
+  renderRes();addLog(`Case loaded from library: ${c.name}`);toast(n?`Loaded ${n} image${n===1?'':'s'} from "${c.name}" for ${S.patient}. Release them when ready.`:'Those images are already in this session')}
  async function deleteCase(id){await lref('cases/'+id).remove();const used=new Set(cases.filter(c=>c.id!==id).flatMap(c=>c.items.map(i=>i.id)));const c=cases.find(x=>x.id===id);
   for(const it of (c?c.items:[]))if(!used.has(it.id))lref('images/'+it.id).remove().catch(()=>{});toast('Case deleted')}
  function renderRes(){renderCases();
@@ -690,7 +708,10 @@ const Ctl=(()=>{
    if(!r){st='Not released';acts=`<button class="btn sm pri" data-rel="${esc(m.id)}">Release${delay?' in '+delay+' min':''}</button>`}
    else if(r.at>now){const s=Math.ceil((r.at-now)/1000);st=`Pending · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;acts=`<button class="btn sm" data-now="${esc(m.id)}">Release now</button><button class="btn sm ghost" data-recall="${esc(m.id)}">Cancel</button>`}
    else{const onS=!S.blank&&S.showing===m.id;st=onS?'On screen':'Released '+hm(r.at);acts=`${onS?'':`<button class="btn sm pri" data-show="${esc(m.id)}">Show</button>`}<button class="btn sm ghost" data-recall="${esc(m.id)}">Hide again</button>`}
-   return `<div class="med${r&&r.at<=now?' live':''}"><img src="${esc(src(m))}" alt=""><div><input value="${esc(m.name||'')}" data-name="${esc(m.id)}" aria-label="Name" maxlength="60"><small>${esc(m.kind||'')}${m.shared?' · uploaded on another screen':''} · ${st}</small></div><div class="acts">${acts}<button class="btn sm danger" data-del-m="${esc(m.id)}">Delete</button></div></div>`}).join(''):'<p class="empty">No images yet. Pick a type and upload. They are saved on this phone, so you can use them in future sessions.</p>'}
+   return `<div class="med${r&&r.at<=now?' live':''}"><img src="${esc(src(m))}" alt=""><div><input value="${esc(m.name||'')}" data-name="${esc(m.id)}" aria-label="Name" maxlength="60"><small>${esc(m.kind||'')}${m.shared?' · uploaded on another screen':''} · ${st}</small></div><div class="acts">${acts}<button class="btn sm danger" data-del-m="${esc(m.id)}">Delete</button></div></div>`}).join(''):`<p class="empty">No images for ${esc(S.patient)} yet. Upload them above, or load ${esc(S.patient)}'s case from the case library below.</p>`;
+  $('#cMediaH').textContent='Images for '+S.patient;
+  const oth=libOther(),grp={};for(const m of oth){const k=m.ptName||'No patient set';(grp[k]=grp[k]||[]).push(m)}
+  $('#cOther').innerHTML=oth.length?`<details class="other"><summary>Other patients' images on this phone (${oth.length}) — hidden from ${esc(S.patient)}</summary>${Object.entries(grp).map(([k,a])=>`<p class="note"><b>${esc(k)}</b></p>`+a.map(m=>`<div class="med"><img src="${esc(src(m))}" alt=""><div><b>${esc(m.name||'')}</b><small>${esc(m.kind||'')}</small></div><div class="acts"><button class="btn sm" data-adopt="${esc(m.id)}">Use for ${esc(S.patient)}</button><button class="btn sm danger" data-del-m="${esc(m.id)}">Delete</button></div></div>`).join('')).join('')}</details>`:''}
  function renderLog(){if(role!=='control')return;const t0=LOG[0]?.t||Date.now();
   $('#cLog').innerHTML=LOG.length?[...LOG].reverse().map(e=>{const s=Math.max(0,Math.round((e.t-t0)/1000));return `<li><time title="${hm(e.t)}">+${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</time><span>${esc(e.text)}</span></li>`}).join(''):'<li class="empty">Nothing logged yet. Every change you send is logged automatically.</li>'}
  function peers(list){if(list)peerList=list;whereNow();const el=$('#cPeers');if(!el)return;const has=r=>peerList.some(p=>!p.sameTab&&p.presence?.role===r);
@@ -702,8 +723,8 @@ const Ctl=(()=>{
  function tabTo(t){tab=t;$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['vit','dfb','res','log','dev'].forEach(x=>$('#tab-'+x).hidden=x!==t);$('.cfoot').hidden=t!=='vit';if(t==='res')renderRes();if(t==='dfb')renderDfb(true);if(t==='log')renderLog();if(t==='dev')renderDev()}
  async function upload(files){const kind=$('#cKind').value,list=[...files].filter(f=>f.type.startsWith('image/'));let n=0;
   for(const f of list){$('#cUpMsg').textContent=`Adding ${n+1} of ${list.length}…`;
-   try{const data=await compress(f);const m={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,'').slice(0,60),kind,data,at:Date.now()};await IDB.put(m);lib.unshift(m);n++}catch(e){toast('Could not add '+f.name)}}
-  $('#cUpMsg').textContent=n?`Added ${n} to this phone. Tap a name to rename it.`:'';renderRes()}
+   try{const data=await compress(f);const m={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,'').slice(0,60),kind,data,at:Date.now(),pt:code,ptName:S.patient};await IDB.put(m);lib.unshift(m);n++}catch(e){toast('Could not add '+f.name)}}
+  $('#cUpMsg').textContent=n?`Added ${n} for ${S.patient}. Tap a name to rename it.`:'';renderRes()}
  async function ensureUploaded(id){if(uploaded.has(id))return true;const m=lib.find(x=>x.id===id);if(!m||!fdb){toast('Not linked yet');return false}
   try{toast('Sending image…');await sref('images/'+id).set(m.data);await sref('imeta/'+id).set({name:m.name||'',kind:m.kind||'',at:Date.now()});uploaded.add(id);return true}catch(e){toast('Could not send image: '+(e?.code||e?.message||'error'));return false}}
  let dfbSig='';
@@ -743,8 +764,10 @@ const Ctl=(()=>{
    const del=t.closest('[data-del]');if(del){e.stopPropagation();const id=del.dataset.del;customP=customP.filter(p=>p.id!==id);LS.set('presets',customP);renderVit();toast('Preset deleted');return}
    const pb=t.closest('[data-p]');if(pb){const k=pb.dataset.p;const p=k[0]==='b'?PRESETS[+k.slice(1)]:customP.find(c=>'c'+c.id===k);if(p)loadPreset(p);return}
    const rb=t.closest('[data-r]');if(rb){D.rhythm=rb.dataset.r;D.pulse=!NOPULSE.includes(D.rhythm);if(!D.pulse){D.v.sys=0;D.v.dia=0;D.v.rr=0;D.v.etco2=Math.min(D.v.etco2,1.5)}renderVit();return}
+   const az=t.closest('[data-az]');if(az){if(az.dataset.az==='air'){AZ.air=!AZ.air;addLog('Art line stopcock open to '+(AZ.air?'air':'patient')+' (controller)')}else{AZ.zeroAt=Date.now();addLog('Art line zeroed by instructor')}if(fdb&&code)sref('abpz').set(AZ).catch(()=>toast('Could not send'));renderAbpZ();return}
    const ra=t.closest('[data-ramp]');if(ra){D.ramp=+ra.dataset.ramp;$$('#cRamp button').forEach(b=>b.classList.toggle('on',b===ra));return}});
   vit.addEventListener('change',e=>{const k=e.target.dataset.t;if(!k)return;const v=e.target.checked;
+   if(k==='abp'&&v){S.abpAt=Date.now();AZ={air:false,zeroAt:0};if(fdb&&code)sref('abpz').set(AZ).catch(()=>{})}
    if(k==='pulse'||k==='st'){D[k]=v;mark()}else{S[k]=v;publish();addLog(({ect:'Ectopic beats',cpr:'CPR',co2:'Capnography',abp:'Arterial line',leads:'ECG leads',probe:'SpO₂ probe',alarms:'Alarm sound',beep:'QRS beep'}[k]||k)+(v?' on':' off'))}});
   vit.addEventListener('input',e=>{if(e.target.type!=='range')return;setParam(e.target.closest('.prm').dataset.k,Number(e.target.value))});
   const stepOnce=b=>{const k=b.closest('.prm').dataset.k,p=P.find(q=>q.k===k);setParam(k,D.v[k]+p.st*Number(b.dataset.d))};
@@ -791,6 +814,9 @@ const Ctl=(()=>{
     const wasRel=S.released.some(r=>r.id===v);S.released=S.released.filter(r=>r.id!==v);if(S.showing===v)S.showing=null;if(wasRel)publish();
     lib=lib.filter(x=>x.id!==v);smedia=smedia.filter(x=>x.id!==v);IDB.del(v).catch(()=>{});if(fdb&&uploaded.has(v)){sref('imeta/'+v).remove().catch(()=>{});sref('images/'+v).remove().catch(()=>{});uploaded.delete(v)}toast('Deleted')}
    else return;renderRes()});
+  res.addEventListener('click',async e=>{const b=e.target.closest('[data-adopt]');if(!b)return;const o=lib.find(x=>x.id===b.dataset.adopt);if(!o)return;
+   const m=o.pt?{...o,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),pt:code,ptName:S.patient,at:Date.now()}:Object.assign(o,{pt:code,ptName:S.patient});
+   try{await IDB.put(m);if(m!==o)lib.unshift(m);renderRes();toast(`Added to ${S.patient}'s images`)}catch(err){toast('Could not add it')}});
   res.addEventListener('change',e=>{const id=e.target.dataset.name;if(!id)return;const m=lib.find(x=>x.id===id)||smedia.find(x=>x.id===id);if(!m)return;m.name=e.target.value.trim().slice(0,60);if(lib.includes(m))IDB.put(m).catch(()=>toast('Could not rename'));if(fdb&&uploaded.has(id))sref('imeta/'+id+'/name').set(m.name).catch(()=>{})});
   $('#cHideAll').addEventListener('click',()=>{if(!S.released.length){toast('Nothing is released');return}S.released=[];S.showing=null;publish();addLog('All results hidden (kept in the library)');renderRes();toast('All results hidden. They stay in your library.')});
   $('#cBlank').addEventListener('click',()=>{S.blank=true;S.showing=null;publish();addLog('Results screen blanked');renderRes()});
@@ -798,11 +824,11 @@ const Ctl=(()=>{
   $('#cCopy').addEventListener('click',async()=>{const t0=LOG[0]?.t||0;const txt=LOG.map(e=>{const s=Math.round((e.t-t0)/1000);return `${hm(e.t)} (+${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}) ${e.text}`}).join('\n');try{await navigator.clipboard.writeText(txt);toast('Log copied')}catch(err){toast('Copy is blocked here. Select the log text instead.')}});
   $('#cNew').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()-newArm>3000){newArm=Date.now();b.textContent='Tap again to reset';setTimeout(()=>b.textContent='Reset scenario',3000);return}
    newArm=0;b.textContent='Reset scenario';const n=PRESETS[0];S.v={...n.v};S.rhythm=n.rhythm;S.pulse=true;S.st=false;S.ramp=0;S.released=[];S.showing=null;S.blank=false;S.nibp={sys:n.v.sys,dia:n.v.dia,at:Date.now()};
-   LOG=[];dirty=false;D=fromS();publish();if(fdb){sref('images').remove().catch(()=>{});sref('imeta').remove().catch(()=>{});sref('mevents').remove().catch(()=>{});DF=EDSIM_DFB.DFB();sref('dfb').set(DF).catch(()=>{});uploaded.clear()}addLog('Scenario reset');renderVit();renderLog();toast('Scenario reset')});
+   LOG=[];dirty=false;D=fromS();publish();if(fdb){sref('images').remove().catch(()=>{});sref('imeta').remove().catch(()=>{});sref('mevents').remove().catch(()=>{});sref('abpz').remove().catch(()=>{});DF=EDSIM_DFB.DFB();sref('dfb').set(DF).catch(()=>{});uploaded.clear()}addLog('Scenario reset');renderVit();renderLog();toast('Scenario reset')});
   let endArm=0;$('#cEnd').addEventListener('click',async e=>{const b=e.currentTarget;if(Date.now()-endArm>3000){endArm=Date.now();b.textContent='Tap again to end';setTimeout(()=>b.textContent='End session',3000);return}
    try{if(fdb){await sref('').remove();await fdb.ref('lobby/'+code).remove()}}catch(err){}LS.set('mine',null);LS.set('log.'+code,null);location.href=location.pathname});
   setInterval(()=>{if(role==='control'&&tab==='res'&&S.released.some(r=>r.at>Date.now()-1500))renderRes()},1000)}
- return{watchCases:()=>watchCases(),renderDfb,init,render(){D=dirty?D:fromS();$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
+ return{watchCases:()=>watchCases(),renderDfb,renderAbpZ,init,render(){D=dirty?D:fromS();$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';renderPat();renderVit();tabTo(tab);peers()},renderLog,peers,onMedia(){if(role==='control'&&tab==='res')renderRes()},onPresets(){if(role==='control'&&tab==='vit'){const keep=dirty;renderVit();dirty=keep}}};
 })();
 
 /* ---------- ROUTER + LINK ---------- */
@@ -885,8 +911,9 @@ function announce(){if(!fdb||!code)return;lobbyBeat();const r=sref('peers/'+devi
  let had=false;
  sref('state').on('value',s=>{const v=s.val();if(v){had=true;applyState(v)}else if(had){setLink('ended')}else if(role==='control'){const nn=LS.get('newname',null);S.patient=nn&&slug(nn)===code?nn:(code.charAt(0)+code.slice(1).toLowerCase());LS.set('newname',null);publish();lobbyBeat();addLog('Session started · patient '+S.patient)}},e=>{setLink('off');toast('No access to this session')});
  sref('imeta').on('value',s=>{const o=s.val()||{};smedia=Object.entries(o).filter(([,m])=>m&&typeof m==='object').map(([id,m])=>({id,name:String(m.name||''),kind:String(m.kind||''),at:Number(m.at)||0,shared:!!m.shared}));uploaded=new Set(smedia.map(m=>m.id));mediaLoaded=true;changed();Ctl.onMedia();Mon.res()});
+ sref('abpz').on('value',s=>{const v=s.val()||{};AZ={air:!!v.air,zeroAt:Number(v.zeroAt)||0};if(role==='control')Ctl.renderAbpZ()},()=>{});
  sref('dfb').on('value',s=>{DF=EDSIM_DFB.cleanDfb(s.val());if(role==='control'){if(dfLastShock>=0&&DF.shockAt>dfLastShock&&DF.used!=='none'&&Date.now()-DF.shockAt<10000){const k=DF.used;setTimeout(()=>dfApplyAfter(k),2500)}dfLastShock=DF.shockAt;Ctl.renderDfb()}},()=>{});
- if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='swap'?(e.to==='defib'?'Monitor swapped to defibrillator':'Defibrillator swapped back to monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):e.type==='dfb'?'Defib: '+String(e.txt||'').replace(/^Defib: /,'').slice(0,120):null;if(txt)addLog(txt)})}
+ if(role==='control'){const t0=Date.now()-5000;sref('mevents').on('child_added',s=>{const e=s.val();if(!e||!(Number(e.t)>t0))return;const txt=e.type==='nbp'?(e.auto?'NBP measured (auto) on monitor':'NBP started on monitor'):e.type==='swap'?(e.to==='defib'?'Monitor swapped to defibrillator':'Defibrillator swapped back to monitor'):e.type==='silence'?'Alarms silenced on monitor':e.type==='pause'?'Alarms paused on monitor (3 min)':e.type==='unpause'?'Alarms back on at monitor':e.type==='nbpauto'?'Monitor NBP auto: '+(Number(e.min)?Number(e.min)+' min':'off'):e.type==='abpzero'?(e.ok?'Art line zeroed on monitor':'Art line zero failed on monitor: '+String(e.msg||'').slice(0,60)):e.type==='stopcock'?'Art line stopcock open to '+(e.air?'air':'patient')+' (monitor)':e.type==='dfb'?'Defib: '+String(e.txt||'').replace(/^Defib: /,'').slice(0,120):null;if(txt)addLog(txt)})}
  if(role==='control')Ctl.watchCases();
  sref('peers').on('value',s=>{const o=s.val()||{};PEERS=Object.entries(o).filter(([,p])=>p&&typeof p==='object').map(([id,p])=>({sameTab:id===deviceId,presence:{role:String(p.role||'')}}));Ctl.peers(PEERS);Mon.res()});
 })();
