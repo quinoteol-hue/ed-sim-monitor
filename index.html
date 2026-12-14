@@ -213,6 +213,9 @@ button{cursor:pointer}
 .rup{background:#0d3346;border:1px solid #3fd7ff;border-radius:8px;padding:5px 14px;font-weight:600;cursor:pointer;color:#dfe7ee}
 .rtop .pt{color:#8fa4b8;overflow:hidden;text-overflow:ellipsis}
 .rtop .sp{flex:1}
+.rpw{background:#123a24;border:1px solid #3cff8a;border-radius:8px;padding:5px 14px;font-weight:700;color:#dfffe9}.rpw.on{background:#3cff8a;color:#03140a}
+.rcap .pgn{display:inline-flex;gap:6px;margin-left:12px;vertical-align:middle}.rcap .pgn button{background:#1a2735;border:1px solid #2a3c4f;border-radius:6px;color:#dfe7ee;min-width:40px;min-height:32px;font-weight:700}
+.ri .pwi{width:52px;height:52px;border-radius:6px;background:#123a24;display:grid;place-items:center;color:#3cff8a;font:700 13px "Barlow Condensed",sans-serif}
 .rbody{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:0}
 .rlist{border-right:1px solid #1d2a36;overflow:auto;padding:10px}
 .rlist h4{margin:6px 4px 8px;font-size:13px;color:#8fa4b8;font-weight:600}
@@ -330,6 +333,7 @@ html.dark-dev,html.dark-dev body{background:#000}
     <h3>When I release, show it</h3><div id="cDelay" class="seg"></div>
     <h3>Once it's released</h3><div id="cOpen" class="seg"></div>
     <h3 id="cMediaH">Images for this patient</h3><div id="cMedia"></div><div id="cOther"></div>
+    <h3>Pathways (Pathways button on the results screen)</h3><div id="cPw" class="caselib"></div>
     <h3>Case library (saved permanently)</h3><div id="cCaseLib" class="caselib"></div>
     <div class="row2"><button id="cBlank" class="btn ghost">Blank the results screen</button><button id="cHideAll" class="btn ghost">Hide all results</button></div>
     <p class="note">Hiding takes a result off every screen but keeps it in your library on this phone, ready to release again in another scenario. Only Delete removes it from the phone.</p>
@@ -371,7 +375,7 @@ html.dark-dev,html.dark-dev body{background:#000}
 
 <!-- RESULTS -->
 <section id="v-results" class="view res" hidden>
-  <header class="rtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><select id="rKind" class="rsel" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option></select><label class="rup"><input type="file" id="rFile" accept="image/*" multiple hidden>Upload</label><button class="rfs" id="rFs" type="button">Full screen</button><span class="dot wait" id="rDot"></span></header>
+  <header class="rtop"><a class="hbtn" href="./" title="Home: switch session or role" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><strong>Results</strong><span class="pt" id="rPt">SIM PATIENT</span><span id="rBed" hidden></span><span class="sp"></span><select id="rKind" class="rsel" aria-label="Type"><option>X-ray</option><option>CT</option><option>ECG</option><option>Bloods / VBG</option><option>Ultrasound</option><option>Photo</option><option>Other</option></select><button class="rpw" id="rPw" type="button" hidden>Pathways</button><label class="rup"><input type="file" id="rFile" accept="image/*" multiple hidden>Upload</label><button class="rfs" id="rFs" type="button">Full screen</button><span class="dot wait" id="rDot"></span></header>
   <div class="rbody">
     <aside class="rlist" id="rList"></aside>
     <main class="viewer" id="rView">
@@ -422,7 +426,7 @@ const PRESETS=[
 const DEF=()=>({seq:0,v:{...PRESETS[0].v},rhythm:'sinus',pulse:true,st:false,ramp:0,alarms:true,beep:true,nibp:{sys:124,dia:78,at:0},released:[],showing:null,blank:false,bed:'Resus 1',resMode:'auto',autoOpen:true,patient:'SIM PATIENT',pinfo:'',ect:false,cpr:false,leads:true,probe:true,abp:false,co2:false,silenceAt:0});
 
 /* Firebase settings: public by design; the database rules protect the data */
-const APP_V='20261214143205';
+const APP_V='20261214144833';
 const CFG=window.EDSIM_CONFIG||{apiKey:'PASTE'};
 (function upd(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.v||j.v===APP_V)return;
   let k;try{k=sessionStorage.getItem('edsim.upd')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('edsim.upd',j.v)}catch(e){}
@@ -475,7 +479,7 @@ function clean(s){
   alarms:s.alarms!==false,beep:s.beep!==false,ect:!!s.ect,cpr:!!s.cpr,leads:s.leads!==false,probe:s.probe!==false,abp:!!s.abp,abpAt:Number(s.abpAt)||0,co2:!!s.co2,silenceAt:Number(s.silenceAt)||0,
   nibp:{sys:Number(s.nibp?.sys)||0,dia:Number(s.nibp?.dia)||0,at:Number(s.nibp?.at)||0},
   released:Array.isArray(s.released)?s.released.filter(r=>r&&typeof r.id==='string').slice(0,100).map(r=>({id:r.id,at:Number(r.at)||0})):[],
-  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,autoOpen:s.autoOpen!==false,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,16):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):''};
+  showing:typeof s.showing==='string'?s.showing:null,blank:!!s.blank,autoOpen:s.autoOpen!==false,resMode:['auto','screen','monitor'].includes(s.resMode)?s.resMode:'auto',bed:typeof s.bed==='string'?s.bed.slice(0,20):'Resus 1',patient:typeof s.patient==='string'&&s.patient.trim()?s.patient.slice(0,16):'SIM PATIENT',pinfo:typeof s.pinfo==='string'?s.pinfo.slice(0,30):'',lib:typeof s.lib==='string'&&/^[A-Z0-9]{6,13}$/.test(s.lib)?s.lib:''};
 }
 function applyState(raw){const s=clean(raw);if(!s||s.seq<=S.seq)return;S=s;changed()}
 
@@ -606,7 +610,23 @@ const Res=(()=>{
  let ruler=null;
  function applyT(){const i=img();i.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;if(ruler)requestAnimationFrame(ruler.draw);i.style.filter=`${inv?'invert(1) ':''}brightness(${$('#rBr').value}%) contrast(${$('#rCt').value}%)`;$('[data-z=inv]').classList.toggle('on',inv)}
  function resetT(){sc=1;tx=ty=0;inv=false;$('#rBr').value=100;$('#rCt').value=100;applyT()}
- function render(){if(role!=='results')return;const pk=rp.pick(),{due,pend}=pk;sel=pk.sel;$('#rPt').textContent=S.patient.toUpperCase()+(S.pinfo?' · '+S.pinfo:'')+' · '+S.bed+(code?' · '+code:'');
+ /* Pathways: learners open them from the Pathways button; a newly released result takes the screen back */
+ let pwMode=false,pwList=[],pwLib='',pwRef=null,pwSel=null,pwPage=0;const pwImg={},pwLoading=new Set();
+ function watchPwR(){if(!fdb||S.lib===pwLib)return;pwLib=S.lib;if(pwRef){pwRef.off();pwRef=null}pwList=[];if(!pwLib)return;
+  pwRef=fdb.ref('sessions/LIB'+pwLib+'/pathways');pwRef.on('value',s=>{pwList=cleanPw(s.val());render()},()=>{})}
+ function pwSrc(id){if(pwImg[id])return pwImg[id];if(!pwLoading.has(id)&&pwLib){pwLoading.add(id);fdb.ref('sessions/LIB'+pwLib+'/images/'+id).once('value').then(s=>{const d=s.val();if(typeof d==='string'&&d.startsWith('data:image/')){pwImg[id]=d;render()}}).catch(()=>{}).finally(()=>pwLoading.delete(id))}return''}
+ function renderPw(){const w=pwList.find(x=>x.id===pwSel&&x.kind==='img');
+  $('#rList').innerHTML='<h4>Pathways</h4>'+(pwList.length?pwList.map(x=>`<button class="ri${x.id===pwSel?' on':''}" data-pw="${esc(x.id)}"><span class="pwi">${x.kind==='link'?'LINK':'PATH'}</span><span><b>${esc(x.name)}</b><small>${x.kind==='link'?'Opens in a new tab':x.pages.length+' page'+(x.pages.length===1?'':'s')}</small></span></button>`).join(''):'<p class="empty">No pathways added yet.</p>')+'<button class="ri" data-pwback="1"><span class="pwi">←</span><span><b>Back to results</b></span></button>';
+  const s=w?pwSrc(w.pages[pwPage]):'';
+  $('#rEmpty').hidden=!!w;img().hidden=!w;$('#rTools').hidden=!w;$('#rCap').hidden=!w;
+  if(w){const key='pw:'+w.id+':'+pwPage;if(curImg!==key){curImg=key;resetT()}if(s&&img().getAttribute('src')!==s)img().src=s;if(!s)img().removeAttribute('src');
+   $('#rCap').innerHTML=`${esc(w.name)}<small>Pathway${w.pages.length>1?' · page '+(pwPage+1)+' of '+w.pages.length:''}</small>${w.pages.length>1?`<span class="pgn"><button data-pg="-1" ${pwPage?'':'disabled'} aria-label="Previous page">◀</button><button data-pg="1" ${pwPage<w.pages.length-1?'':'disabled'} aria-label="Next page">▶</button></span>`:''}`;
+   if(w.pages[pwPage+1])pwSrc(w.pages[pwPage+1])}
+  else{curImg=null;$('#rEmpty').innerHTML='<div><b>Pathways</b>Choose a pathway from the list.</div>'}}
+ function render(){if(role!=='results')return;watchPwR();const pk=rp.pick(),{due,pend}=pk;sel=pk.sel;
+  if(pk.bumped)pwMode=false;
+  $('#rPw').hidden=!pwList.length&&!pwMode;$('#rPw').classList.toggle('on',pwMode);
+  if(pwMode){$('#rPt').textContent=S.patient.toUpperCase()+(S.pinfo?' · '+S.pinfo:'')+' · '+S.bed+(code?' · '+code:'');renderPw();return}$('#rPt').textContent=S.patient.toUpperCase()+(S.pinfo?' · '+S.pinfo:'')+' · '+S.bed+(code?' · '+code:'');
   const blank=S.blank||!sel;
   let h='';
   if(due.length)h+='<h4>Released</h4>'+due.map(d=>`<button class="ri${d.id===sel&&!blank?' on':''}" data-id="${esc(d.id)}"><img src="${esc(src(d.m))}" alt=""><span><b>${opened.has(d.id)?'':'<em class="new">NEW</em>'}${esc(d.m.name||'Untitled')}</b><small>${esc(d.m.kind||'')} · ${hm(d.at)}</small></span></button>`).join('');
@@ -619,7 +639,11 @@ const Res=(()=>{
   else{curImg=null;$('#rEmpty').innerHTML=due.length?'<div><b>Select a result</b>Click one in the list to open it.</div>':'<div><b>Awaiting results</b>Nothing has been released yet.</div>'}}
  function init(){
   subs.push(render);
-  $('#rList').addEventListener('click',e=>{const b=e.target.closest('.ri[data-id]');if(!b)return;rp.set(b.dataset.id);render()});
+  $('#rList').addEventListener('click',e=>{if(e.target.closest('[data-pwback]')){pwMode=false;render();return}
+   const p=e.target.closest('.ri[data-pw]');if(p){const w=pwList.find(x=>x.id===p.dataset.pw);if(!w)return;if(w.kind==='link'){window.open(w.url,'_blank','noopener');return}pwSel=w.id;pwPage=0;render();return}
+   const b=e.target.closest('.ri[data-id]');if(!b)return;rp.set(b.dataset.id);render()});
+  $('#rPw').addEventListener('click',()=>{pwMode=!pwMode;render()});
+  $('#rCap').addEventListener('click',e=>{const g=e.target.closest('[data-pg]');if(!g)return;const w=pwList.find(x=>x.id===pwSel);if(!w)return;pwPage=clamp(pwPage+Number(g.dataset.pg),0,w.pages.length-1);render()});
   $('#rTools').addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z==='fit'){sc=1;tx=ty=0}if(z==='in')sc=clamp(sc*1.25,0.5,8);if(z==='out')sc=clamp(sc/1.25,0.5,8);if(z==='inv')inv=!inv;if(z==='ruler'&&ruler){ruler.set(!ruler.isOn());$('[data-z=ruler]').classList.toggle('on',ruler.isOn())}if(z==='cal'&&ruler){ruler.calibrate();$('[data-z=ruler]').classList.add('on')}if(z==='clr'&&ruler)ruler.clear();applyT()});
   if(window.Ruler)ruler=Ruler($('#rView'),$('#rImg'),{id:()=>curImg,kind:()=>mediaById(curImg)?.kind});
   $('#rFs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Full screen is blocked here. Use F11.'))}catch(e){toast('Use F11 for full screen')}});
@@ -627,7 +651,7 @@ const Res=(()=>{
   $('#rBr').addEventListener('input',applyT);$('#rCt').addEventListener('input',applyT);
   const v=$('#rView');
   v.addEventListener('wheel',e=>{if(img().hidden)return;e.preventDefault();sc=clamp(sc*(e.deltaY<0?1.12:1/1.12),0.5,8);applyT()},{passive:false});
-  v.addEventListener('pointerdown',e=>{if(img().hidden||e.target.closest('.vtools'))return;drag={x:e.clientX-tx,y:e.clientY-ty};v.setPointerCapture(e.pointerId)});
+  v.addEventListener('pointerdown',e=>{if(img().hidden||e.target.closest('.vtools,.rcap'))return;drag={x:e.clientX-tx,y:e.clientY-ty};v.setPointerCapture(e.pointerId)});
   v.addEventListener('pointermove',e=>{if(!drag)return;tx=e.clientX-drag.x;ty=e.clientY-drag.y;applyT()});
   v.addEventListener('pointerup',()=>drag=null);v.addEventListener('dblclick',()=>{sc=1;tx=ty=0;applyT()});
   addEventListener('keydown',e=>{if(role!=='results'||img().hidden)return;if(e.key==='+'||e.key==='=')sc=clamp(sc*1.25,0.5,8);else if(e.key==='-')sc=clamp(sc/1.25,0.5,8);else if(e.key==='0'){sc=1;tx=ty=0}else if(e.key==='i')inv=!inv;else return;applyT()})}
@@ -674,7 +698,29 @@ const Ctl=(()=>{
  const LIBRE=/^[A-Z0-9]{6,13}$/;let libCode=LS.get('libcode',''),cases=[],casesRef=null;
  /* stored under sessions/LIB<code>: allowed by the existing database rules, never listed as a running session */
  const lref=pth=>fdb.ref('sessions/LIB'+libCode+(pth?'/'+pth:''));
- function watchCases(){if(casesRef){casesRef.off();casesRef=null}cases=[];if(!fdb||!LIBRE.test(libCode)){renderCases();return}
+ /* ---------- pathways: kept with the case library (sessions/LIB<code>/pathways + images), shown on the results screen behind a Pathways button ---------- */
+ let pws=[],pwRef=null,pwBusy='';
+ function syncLib(){if(role==='control'&&S.seq&&LIBRE.test(libCode)&&S.lib!==libCode){S.lib=libCode;publish()}}
+ function watchPw(){if(pwRef){pwRef.off();pwRef=null}pws=[];if(!fdb||!LIBRE.test(libCode)){renderPw();return}
+  pwRef=lref('pathways');pwRef.on('value',s=>{pws=cleanPw(s.val());renderPw()},()=>{})}
+ function renderPw(){const el=$('#cPw');if(!el)return;
+  if(!LIBRE.test(libCode)){el.innerHTML='<p class="note" style="margin-top:0">Pathways are kept in your case library, so they are there in every session. Choose a library code under Case library below first.</p>';return}
+  el.innerHTML=`<p class="note" style="margin-top:0">Learners press <b>Pathways</b> on the results screen to open these whenever they like. They are not tied to a patient.</p>
+   ${pws.length?pws.map(w=>`<div class="case"><div><b>${esc(w.name)}</b><small>${w.kind==='link'?'Web link · '+esc(w.url.replace(/^https?:\/\//,'').slice(0,40)):w.pages.length+' page'+(w.pages.length===1?'':'s')}</small></div><div class="acts"><button class="btn sm danger" data-pw="del" data-id="${esc(w.id)}" type="button">Delete</button></div></div>`).join(''):'<p class="empty">No pathways yet.</p>'}
+   <div class="row" style="margin-top:8px"><input id="cPwName" maxlength="60" placeholder="Pathway name, e.g. Sepsis pathway"></div>
+   <div class="row"><label class="btn pri">Add PDF or photos<input type="file" id="cPwFile" accept="application/pdf,image/*" multiple hidden></label><input id="cPwUrl" maxlength="400" placeholder="…or a web link https://"><button class="btn" data-pw="link" type="button">Add link</button></div>
+   <p class="note" id="cPwMsg">${esc(pwBusy)}</p>`}
+ async function addPwFiles(files){const name=($('#cPwName').value||'').trim()||files[0].name.replace(/\.[^.]+$/,'');const pages=[];const msg=t=>{pwBusy=t;const m=$('#cPwMsg');if(m)m.textContent=t};
+  try{for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){msg('Reading the PDF…');for(const d of await pdfPages(f,n=>msg(`Converting page ${n}…`)))pages.push(d)}else if(f.type.startsWith('image/'))pages.push(await compress(f))}
+   if(!pages.length){msg('');toast('Choose a PDF or photos');return}
+   const ids=[];for(let i=0;i<pages.length;i++){msg(`Saving page ${i+1} of ${pages.length}…`);const id='pw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await lref('images/'+id).set(pages[i]);ids.push(id)}
+   await lref('pathways/p'+Date.now().toString(36)).set({name:name.slice(0,60),at:Date.now(),kind:'img',pages:ids});msg('');addLog('Pathway added: '+name);toast(`Pathway "${name}" added (${ids.length} page${ids.length===1?'':'s'})`)}
+  catch(e){msg('');toast('Could not add the pathway: '+(e.message||'error'))}}
+ async function addPwLink(){const name=($('#cPwName').value||'').trim(),url=($('#cPwUrl').value||'').trim();
+  if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)){toast('Type a web address starting with https://');return}
+  await lref('pathways/p'+Date.now().toString(36)).set({name:(name||url.replace(/^https?:\/\//,'')).slice(0,60),at:Date.now(),kind:'link',url:url.slice(0,400)});addLog('Pathway link added: '+(name||url));toast('Pathway link added')}
+ async function delPw(id){const w=pws.find(x=>x.id===id);await lref('pathways/'+id).remove();for(const pg of (w&&w.pages)||[])lref('images/'+pg).remove().catch(()=>{});toast('Pathway deleted')}
+ function watchCases(){watchPw();syncLib();if(casesRef){casesRef.off();casesRef=null}cases=[];if(!fdb||!LIBRE.test(libCode)){renderCases();return}
   casesRef=lref('cases');casesRef.on('value',s=>{const o=s.val()||{};cases=Object.entries(o).filter(([,c])=>c&&typeof c.name==='string').map(([id,c])=>({id,name:c.name.slice(0,60),at:+c.at||0,items:c.items&&typeof c.items==='object'?Object.entries(c.items).map(([iid,m])=>({id:iid,name:String(m&&m.name||'').slice(0,60),kind:String(m&&m.kind||'').slice(0,20)})):[]})).sort((a,b)=>b.at-a.at);renderCases()},()=>{$('#cCaseLib').innerHTML='<p class="empty">Could not open the case library.</p>'})}
  const caseMatch=c=>{const p=slug(S.patient);return p&&p!=='SIMPATIENT'&&slug(c.name).includes(p)?1:0};
  function renderCases(){const el=$('#cCaseLib');if(!el)return;
@@ -699,7 +745,7 @@ const Ctl=(()=>{
   renderRes();addLog(`Case loaded from library: ${c.name}`);toast(n?`Loaded ${n} image${n===1?'':'s'} from "${c.name}" for ${S.patient}. Release them when ready.`:'Those images are already in this session')}
  async function deleteCase(id){await lref('cases/'+id).remove();const used=new Set(cases.filter(c=>c.id!==id).flatMap(c=>c.items.map(i=>i.id)));const c=cases.find(x=>x.id===id);
   for(const it of (c?c.items:[]))if(!used.has(it.id))lref('images/'+it.id).remove().catch(()=>{});toast('Case deleted')}
- function renderRes(){renderCases();
+ function renderRes(){renderCases();renderPw();
   $('#cWhere').innerHTML=WHERE.map(([k,l])=>`<button data-where="${k}" class="${S.resMode===k?'on':''}">${l}</button>`).join('');whereNow();
   $('#cOpen').innerHTML=[[1,'Open it on screen'],[0,'List only, they click']].map(([k,l])=>`<button data-open="${k}" class="${(S.autoOpen?1:0)===k?'on':''}">${l}</button>`).join('');
   $('#cDelay').innerHTML=DELAYS.map(d=>`<button data-delay="${d}" class="${delay===d?'on':''}">${d?d+' min':'Now'}</button>`).join('');
@@ -756,6 +802,7 @@ const Ctl=(()=>{
  function relSet(id,at){S.released=S.released.filter(r=>r.id!==id);S.released.push({id,at})}
  function init(){
   D=fromS();
+  subs.push(syncLib);
   subs.push(()=>{$('#cChip').textContent=(S.patient&&slug(S.patient)===code?S.patient:code)||'';if(!dirty){D=fromS();if(role==='control'&&tab==='vit')renderVit()}else mark();if(role==='control'&&tab==='res')renderRes();if(role==='control'&&tab==='dfb')renderDfb()});
   $('#cPeers').addEventListener('click',e=>{if(e.target.closest('[data-go]'))tabTo('dev')});
   $('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tabTo(b.dataset.tab)});
@@ -814,6 +861,10 @@ const Ctl=(()=>{
     const wasRel=S.released.some(r=>r.id===v);S.released=S.released.filter(r=>r.id!==v);if(S.showing===v)S.showing=null;if(wasRel)publish();
     lib=lib.filter(x=>x.id!==v);smedia=smedia.filter(x=>x.id!==v);IDB.del(v).catch(()=>{});if(fdb&&uploaded.has(v)){sref('imeta/'+v).remove().catch(()=>{});sref('images/'+v).remove().catch(()=>{});uploaded.delete(v)}toast('Deleted')}
    else return;renderRes()});
+  res.addEventListener('click',async e=>{const b=e.target.closest('[data-pw]');if(!b)return;
+   if(b.dataset.pw==='link'){b.disabled=true;try{await addPwLink();$('#cPwUrl').value='';$('#cPwName').value=''}catch(err){toast('Could not add the link')}b.disabled=false}
+   else if(b.dataset.pw==='del'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Delete'}},3000);return}try{await delPw(b.dataset.id)}catch(err){toast('Could not delete')}}});
+  res.addEventListener('change',async e=>{if(e.target.id!=='cPwFile')return;const fs=[...e.target.files];e.target.value='';if(fs.length)await addPwFiles(fs)});
   res.addEventListener('click',async e=>{const b=e.target.closest('[data-adopt]');if(!b)return;const o=lib.find(x=>x.id===b.dataset.adopt);if(!o)return;
    const m=o.pt?{...o,id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),pt:code,ptName:S.patient,at:Date.now()}:Object.assign(o,{pt:code,ptName:S.patient});
    try{await IDB.put(m);if(m!==o)lib.unshift(m);renderRes();toast(`Added to ${S.patient}'s images`)}catch(err){toast('Could not add it')}});
@@ -892,6 +943,14 @@ $('#rFile').addEventListener('change',async e=>{const files=[...e.target.files].
 const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('edsim',1);r.onupgradeneeded=()=>r.result.createObjectStore('media',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=async(mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('media',mode),out=fn(t.objectStore('media'));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})};
  return{all:()=>tx('readonly',s=>s.getAll()),put:m=>tx('readwrite',s=>s.put(m)),del:id=>tx('readwrite',s=>s.delete(id))}})();
+const cleanPw=o=>Object.entries(o||{}).filter(([,w])=>w&&typeof w.name==='string').map(([id,w])=>({id,name:w.name.slice(0,60),at:+w.at||0,kind:w.kind==='link'?'link':'img',url:typeof w.url==='string'&&/^https?:\/\//i.test(w.url)?w.url:'',pages:Array.isArray(w.pages)?w.pages.filter(x=>typeof x==='string').slice(0,40):[]})).filter(w=>w.kind==='link'?!!w.url:w.pages.length>0).sort((a,b)=>a.name.localeCompare(b.name));
+/* PDF pathways are turned into page images on the phone (pdf.js, loaded only when needed) */
+let pdfLib=null;
+function loadPdf(){return pdfLib||(pdfLib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/pdf.min.js';sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';res(window.pdfjsLib)}catch(e){rej(e)}};sc.onerror=()=>{pdfLib=null;rej(new Error('PDF reader did not load'))};document.head.append(sc)}))}
+async function pdfPages(file,progress){const pj=await loadPdf(),doc=await pj.getDocument({data:await file.arrayBuffer()}).promise,out=[],n=Math.min(doc.numPages,30);
+ for(let i=1;i<=n;i++){progress&&progress(i);const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),sc=Math.min(3,2200/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:vp}).promise;let q=0.85,d=c.toDataURL('image/jpeg',q);while(d.length>1300000&&q>0.35){q-=0.1;d=c.toDataURL('image/jpeg',q)}if(d.length<1450000)out.push(d)}
+ return out}
 function compress(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
   let q=0.85,d=c.toDataURL('image/jpeg',q);while(d.length>1300000&&q>0.35){q-=0.1;d=c.toDataURL('image/jpeg',q)}d.length<1450000?res(d):rej(new Error('too big'))};
